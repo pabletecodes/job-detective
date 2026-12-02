@@ -132,7 +132,7 @@ describe("research", () => {
     ]);
   });
 
-  it("is Failed with an Issue naming the step and the LLM's error when the LLM call fails", async () => {
+  it("is Failed with an Issue naming the Task and the LLM's error when the LLM call fails", async () => {
     const llm: LLMClient = {
       model: "fake",
       generate: async () => {

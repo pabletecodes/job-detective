@@ -2,31 +2,31 @@ import type { Employer, JobInput, Report, ResearchResult } from "./contract.js";
 import type { ResearchContext } from "./context.js";
 import type { LLMClient } from "./llm.js";
 import { elapsedSince, messageOf, startRun } from "./run.js";
-import { collectFindings } from "./steps/collect-findings.js";
-import { decideStatus } from "./steps/decide-status.js";
-import { draftReport, PROMPT_VERSION } from "./steps/draft-report.js";
-import { findEmployer } from "./steps/find-employer.js";
-import { verifyContacts } from "./steps/verify-contacts.js";
+import { collectFindings } from "./tasks/collect-findings.js";
+import { decideStatus } from "./tasks/decide-status.js";
+import { draftReport, PROMPT_VERSION } from "./tasks/draft-report.js";
+import { findEmployer } from "./tasks/find-employer.js";
+import { verifyContacts } from "./tasks/verify-contacts.js";
 
 export { type Budget, defaultBudget, type ResearchContext } from "./context.js";
 
-type StepName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
+type TaskName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
 
-class StepFailure extends Error {
+class TaskFailure extends Error {
   constructor(
-    readonly step: StepName,
+    readonly task: TaskName,
     cause: unknown,
   ) {
     super(messageOf(cause), { cause });
   }
 }
 
-// Runs one step, so that anything it throws says which step it came from.
-async function inStep<T>(step: StepName, body: () => T | Promise<T>): Promise<T> {
+// Runs one Task, so that anything it throws says which Task it came from.
+async function inTask<T>(task: TaskName, body: () => T | Promise<T>): Promise<T> {
   try {
     return await body();
   } catch (error) {
-    throw new StepFailure(step, error);
+    throw new TaskFailure(task, error);
   }
 }
 
@@ -50,25 +50,25 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
 
   run.emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
 
-  // Steps see an LLM that describes its own failures, whichever step calls it.
-  const stepCtx: ResearchContext = { ...ctx, llm: describingFailures(ctx.llm) };
+  // Tasks see an LLM that describes its own failures, whichever Task calls it.
+  const taskCtx: ResearchContext = { ...ctx, llm: describingFailures(ctx.llm) };
   let employer: Employer | null = null;
   let report: Report | null = null;
-  // Expected failures come back as Issues; anything thrown stops the run as Failed, naming the step.
+  // Expected failures come back as Issues; anything thrown stops the run as Failed, naming the Task.
   try {
-    const identified = await inStep("findEmployer", () => findEmployer(input));
+    const identified = await inTask("findEmployer", () => findEmployer(input));
     employer = identified;
     if (!identified) {
       const why = input.pageText ? "from its page text" : "without page text";
       run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
     } else {
-      const findings = await inStep("collectFindings", () => collectFindings(identified, stepCtx.sources, run));
-      const drafted = await inStep("draftReport", () => draftReport(input, identified, findings, stepCtx, run));
-      report = drafted && (await inStep("verifyContacts", () => verifyContacts(drafted)));
+      const findings = await inTask("collectFindings", () => collectFindings(identified, taskCtx.sources, run));
+      const drafted = await inTask("draftReport", () => draftReport(input, identified, findings, taskCtx, run));
+      report = drafted && (await inTask("verifyContacts", () => verifyContacts(drafted)));
     }
   } catch (error) {
     report = null;
-    const where = error instanceof StepFailure ? ` during ${error.step}` : "";
+    const where = error instanceof TaskFailure ? ` during ${error.task}` : "";
     run.issues.push(`The Research Run stopped${where}. ${messageOf(error)}`);
   }
 

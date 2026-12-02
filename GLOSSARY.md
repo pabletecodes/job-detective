@@ -22,7 +22,15 @@ _Avoid_: Notes, hints
 
 **Research Run**:
 One attempt to research one **Job Posting**.
-_Avoid_: Job, task, execution
+_Avoid_: Job, execution
+
+**Task**:
+One of the fixed parts a **Research Run** goes through in order: identifying the **Employer**, collecting **Findings**, drafting the **Report**, verifying its **Contacts** and deciding the **Status**.
+_Avoid_: Step, stage, phase
+
+**Step**:
+One call to the agent while it drafts the **Report**, together with the tools it asks to use.
+_Avoid_: Turn, iteration
 
 **Employer**:
 The company a **Job Posting** is for, together with the role and team it points at.
@@ -49,7 +57,7 @@ Something a person or company published, such as a talk, post or project.
 _Avoid_: Content, posts
 
 **Budget**:
-The most steps and money a single **Research Run** may spend.
+The most **Steps** and money a single **Research Run** may spend.
 _Avoid_: Limit, quota
 
 ### Output
