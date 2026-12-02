@@ -9,7 +9,7 @@ import {
   type ResearchResult,
   type Status,
 } from "./contract.js";
-import type { LLMClient, Message, ToolResult } from "./llm.js";
+import type { LLMClient, LLMReply, Message, ToolResult } from "./llm.js";
 import { PROMPT_VERSION, researchRequest, systemPrompt } from "./prompt.js";
 import type { Source } from "./source.js";
 
@@ -31,13 +31,55 @@ export type ResearchContext = {
 type EventBody<E = AgentEvent> = E extends AgentEvent ? Omit<E, "ts" | "jobId"> : never;
 
 // What a Research Run accumulates as it goes: its Trace, its Issues and what it spent.
-type Run = {
+type RunState = {
   emit: (event: EventBody) => void;
   issues: string[];
   usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
+  recordUsage: (reply: Pick<LLMReply, "inputTokens" | "outputTokens" | "costUsd">) => void;
 };
 
+function startRun(input: JobInput, ctx: ResearchContext): RunState {
+  const run: RunState = {
+    // Recording the Trace must never stop the run; a failure becomes one Issue.
+    emit: (event) => {
+      try {
+        ctx.onEvent({ ...event, ts: new Date().toISOString(), jobId: input.jobId } as AgentEvent);
+      } catch (error) {
+        const issue = `Couldn't record the Trace: ${messageOf(error)}`;
+        if (!run.issues.includes(issue)) run.issues.push(issue);
+      }
+    },
+    issues: [],
+    usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
+    recordUsage: (reply) => {
+      const { usage } = run;
+      usage.inputTokens += reply.inputTokens;
+      usage.outputTokens += reply.outputTokens;
+      usage.costUsd = usage.costUsd === null || reply.costUsd === null ? null : usage.costUsd + reply.costUsd;
+    },
+  };
+  return run;
+}
+
 type StepName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
+
+class StepFailure extends Error {
+  constructor(
+    readonly step: StepName,
+    cause: unknown,
+  ) {
+    super(messageOf(cause), { cause });
+  }
+}
+
+// Runs one step, so that anything it throws says which step it came from.
+async function inStep<T>(step: StepName, run: () => T | Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    throw new StepFailure(step, error);
+  }
+}
 
 const elapsedSince = (startedAt: number) => Date.now() - startedAt;
 
@@ -58,37 +100,31 @@ function describingFailures(llm: LLMClient): LLMClient {
 
 export async function research(input: JobInput, ctx: ResearchContext): Promise<ResearchResult> {
   const startedAt = Date.now();
-  const run: Run = {
-    emit: (event) => ctx.onEvent({ ...event, ts: new Date().toISOString(), jobId: input.jobId } as AgentEvent),
-    issues: [],
-    usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
-  };
+  const run = startRun(input, ctx);
   const sourceIds = ctx.sources.map((s) => s.id);
 
   run.emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
 
   // Steps see an LLM that describes its own failures, whichever step calls it.
   const stepCtx: ResearchContext = { ...ctx, llm: describingFailures(ctx.llm) };
-  let step: StepName = "findEmployer";
   let employer: Employer | null = null;
   let report: Report | null = null;
   // Expected failures come back as Issues; anything thrown stops the run as Failed, naming the step.
   try {
-    employer = findEmployer(input);
-    if (!employer) {
+    const identified = await inStep("findEmployer", () => findEmployer(input));
+    employer = identified;
+    if (!identified) {
       const why = input.pageText ? "from its page text" : "without page text";
       run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
     } else {
-      step = "collectFindings";
-      const findings = await collectFindings(employer, stepCtx.sources, run);
-      step = "draftReport";
-      report = await draftReport(input, employer, findings, stepCtx, run);
-      step = "verifyContacts";
-      if (report) report = verifyContacts(report);
+      const findings = await inStep("collectFindings", () => collectFindings(identified, stepCtx.sources, run));
+      const drafted = await inStep("draftReport", () => draftReport(input, identified, findings, stepCtx, run));
+      report = drafted && (await inStep("verifyContacts", () => verifyContacts(drafted)));
     }
   } catch (error) {
     report = null;
-    run.issues.push(`The Research Run stopped during ${step}. ${messageOf(error)}`);
+    const where = error instanceof StepFailure ? ` during ${error.step}` : "";
+    run.issues.push(`The Research Run stopped${where}. ${messageOf(error)}`);
   }
 
   const status = decideStatus(employer, report);
@@ -130,7 +166,7 @@ function findEmployer(input: JobInput): Employer | null {
 
 // The Findings from every Source in use. A failing Source becomes an Issue; the others carry on.
 // Timeouts come with the first real Source.
-async function collectFindings(employer: Employer, sources: Source[], run: Run): Promise<Finding[]> {
+async function collectFindings(employer: Employer, sources: Source[], run: RunState): Promise<Finding[]> {
   const findings = await Promise.all(
     sources.map(async (source) => {
       const startedAt = Date.now();
@@ -161,7 +197,7 @@ async function draftReport(
   employer: Employer,
   findings: Finding[],
   ctx: ResearchContext,
-  { emit, issues, usage }: Run,
+  { emit, issues, usage, recordUsage }: RunState,
 ): Promise<Report | null> {
   const messages: Message[] = [{ role: "user", text: researchRequest(input, employer, findings) }];
   let report: Report | null = null;
@@ -174,9 +210,7 @@ async function draftReport(
       messages: [...messages],
       tools: [submitReportTool],
     });
-    usage.inputTokens += reply.inputTokens;
-    usage.outputTokens += reply.outputTokens;
-    usage.costUsd = usage.costUsd === null || reply.costUsd === null ? null : usage.costUsd + reply.costUsd;
+    recordUsage(reply);
     emit({
       type: "llm_call",
       step,

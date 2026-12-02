@@ -58,7 +58,7 @@ describe("Research Run input contract", () => {
     expect(Finding.safeParse(finding).success).toBe(false);
   });
 
-  it("accepts a Employer with only the company", () => {
+  it("accepts an Employer with only the company", () => {
     expect(Employer.safeParse({ company: "Acme Payments" }).success).toBe(true);
   });
 

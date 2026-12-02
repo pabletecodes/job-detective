@@ -149,6 +149,21 @@ describe("research", () => {
     expect(events.at(-1)).toMatchObject({ type: "finished", status: "failed" });
   });
 
+  it("still returns a Research Result when recording a Trace event fails", async () => {
+    const source: Source = { id: "companySite", provides: ["company"], run: async () => [] };
+    const { ctx } = setup([submit(report)], {
+      sources: [source],
+      onEvent: () => {
+        throw new Error("disk full");
+      },
+    });
+
+    const result = await research(input, ctx);
+
+    expect(result.status).toBe("ok");
+    expect(result.issues).toEqual([expect.stringMatching(/Trace.*disk full/)]);
+  });
+
   it("carries on with an Issue naming the Source when a Source fails", async () => {
     const broken: Source = {
       id: "companySite",
