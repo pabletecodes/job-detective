@@ -76,15 +76,12 @@ describe("research", () => {
 
     const result = await research(input, ctx);
 
-    expect(result.meta).toMatchObject({ model, steps: 2, inputTokens: 2000, outputTokens: 400 });
-    if (costUsd === null) expect(result.meta.costUsd).toBeNull();
-    else expect(result.meta.costUsd).toBeCloseTo(costUsd * 2, 10);
-    const llmCalls = events.filter((e) => e.type === "llm_call");
-    expect(llmCalls).toHaveLength(2);
-    for (const call of llmCalls) {
-      if (costUsd === null) expect(call.costUsd).toBeNull();
-      else expect(call.costUsd).toBeCloseTo(costUsd, 10);
-    }
+    const costOfSteps = (steps: number) => (costUsd === null ? null : expect.closeTo(costUsd * steps, 10));
+    expect(result.meta).toMatchObject({ model, steps: 2, inputTokens: 2000, outputTokens: 400, costUsd: costOfSteps(2) });
+    expect(events.filter((e) => e.type === "llm_call")).toEqual([
+      expect.objectContaining({ step: 1, costUsd: costOfSteps(1) }),
+      expect.objectContaining({ step: 2, costUsd: costOfSteps(1) }),
+    ]);
   });
 
   it.each([
