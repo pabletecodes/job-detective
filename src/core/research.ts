@@ -1,20 +1,34 @@
 import type { Employer, JobInput, Report, ResearchResult } from "./contract.js";
+import type { ResearchContext } from "./context.js";
 import type { LLMClient } from "./llm.js";
-import {
-  elapsedSince,
-  inStep,
-  messageOf,
-  type ResearchContext,
-  startRun,
-  StepFailure,
-} from "./run.js";
+import { elapsedSince, messageOf, startRun } from "./run.js";
 import { collectFindings } from "./steps/collect-findings.js";
 import { decideStatus } from "./steps/decide-status.js";
 import { draftReport, PROMPT_VERSION } from "./steps/draft-report.js";
 import { findEmployer } from "./steps/find-employer.js";
 import { verifyContacts } from "./steps/verify-contacts.js";
 
-export { type Budget, defaultBudget, type ResearchContext } from "./run.js";
+export { type Budget, defaultBudget, type ResearchContext } from "./context.js";
+
+type StepName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
+
+class StepFailure extends Error {
+  constructor(
+    readonly step: StepName,
+    cause: unknown,
+  ) {
+    super(messageOf(cause), { cause });
+  }
+}
+
+// Runs one step, so that anything it throws says which step it came from.
+async function inStep<T>(step: StepName, body: () => T | Promise<T>): Promise<T> {
+  try {
+    return await body();
+  } catch (error) {
+    throw new StepFailure(step, error);
+  }
+}
 
 function describingFailures(llm: LLMClient): LLMClient {
   return {

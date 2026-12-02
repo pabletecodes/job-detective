@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { type Employer, type Finding, type JobInput, type Profile, Report } from "../contract.js";
 import type { Message, ToolResult } from "../llm.js";
-import { elapsedSince, type ResearchContext, type RunState } from "../run.js";
+import type { ResearchContext } from "../context.js";
+import { elapsedSince, type RunState } from "../run.js";
 
 // Bump whenever the prompt changes, so Research Results can be compared across versions.
 export const PROMPT_VERSION = "1";

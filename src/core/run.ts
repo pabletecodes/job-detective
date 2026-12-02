@@ -1,20 +1,6 @@
-import type { AgentEvent, JobInput, Profile } from "./contract.js";
-import type { LLMClient, LLMReply } from "./llm.js";
-import type { Source } from "./source.js";
-
-// Only maxSteps is enforced so far; the cost limit and Partial on running out come with the Budget ticket.
-export type Budget = { maxSteps: number; maxCostUsd: number };
-
-export const defaultBudget: Budget = { maxSteps: 30, maxCostUsd: 0.5 };
-
-// Everything a Research Run needs comes in here; the core never reads the environment.
-export type ResearchContext = {
-  profile: Profile;
-  llm: LLMClient;
-  sources: Source[];
-  budget: Budget;
-  onEvent: (event: AgentEvent) => void;
-};
+import type { AgentEvent, JobInput } from "./contract.js";
+import type { ResearchContext } from "./context.js";
+import type { LLMReply } from "./llm.js";
 
 // Distributes over the union so each event keeps its own fields.
 export type EventBody<E = AgentEvent> = E extends AgentEvent ? Omit<E, "ts" | "jobId"> : never;
@@ -50,26 +36,6 @@ export function startRun(input: JobInput, ctx: ResearchContext): RunState {
     },
   };
   return run;
-}
-
-export type StepName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
-
-export class StepFailure extends Error {
-  constructor(
-    readonly step: StepName,
-    cause: unknown,
-  ) {
-    super(messageOf(cause), { cause });
-  }
-}
-
-// Runs one step, so that anything it throws says which step it came from.
-export async function inStep<T>(step: StepName, body: () => T | Promise<T>): Promise<T> {
-  try {
-    return await body();
-  } catch (error) {
-    throw new StepFailure(step, error);
-  }
 }
 
 export const elapsedSince = (startedAt: number) => Date.now() - startedAt;
