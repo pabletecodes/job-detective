@@ -1,4 +1,4 @@
-import type { Finding, JobInput, Profile, Target } from "./contract.js";
+import type { Employer, Finding, JobInput, Profile } from "./contract.js";
 
 // Bump whenever the prompt changes, so Research Results can be compared across versions.
 export const PROMPT_VERSION = "1";
@@ -17,10 +17,10 @@ The job seeker's Profile:
 ${profile}`;
 }
 
-export function researchRequest(input: JobInput, target: Target, findings: Finding[]): string {
+export function researchRequest(input: JobInput, employer: Employer, findings: Finding[]): string {
   const sections = [
     `Job Posting URL: ${input.url}`,
-    `Target:\n${JSON.stringify(target, null, 2)}`,
+    `Employer:\n${JSON.stringify(employer, null, 2)}`,
     `Findings:\n${JSON.stringify(findings, null, 2)}`,
   ];
   if (input.pageText) sections.push(`Job Posting page text:\n${input.pageText}`);

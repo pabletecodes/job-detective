@@ -12,13 +12,13 @@ export const JobInput = z.object({
 });
 export type JobInput = z.infer<typeof JobInput>;
 
-export const Target = z.object({
+export const Employer = z.object({
   company: z.string().min(1),
   domain: z.string().optional(),
   role: z.string().optional(),
   team: z.string().optional(),
 });
-export type Target = z.infer<typeof Target>;
+export type Employer = z.infer<typeof Employer>;
 
 export const Need = z.enum(["role", "company", "people", "activity"]);
 export type Need = z.infer<typeof Need>;

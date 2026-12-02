@@ -1,13 +1,13 @@
 import { z } from "zod";
 import {
   type AgentEvent,
+  type Employer,
   type Finding,
   type JobInput,
   type Profile,
   Report,
   type ResearchResult,
   type Status,
-  type Target,
 } from "./contract.js";
 import type { LLMClient, Message, ToolResult } from "./llm.js";
 import { PROMPT_VERSION, researchRequest, systemPrompt } from "./prompt.js";
@@ -51,21 +51,21 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
   run.emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
 
   let report: Report | null = null;
-  const target = identify(input);
-  if (!target) {
+  const employer = findEmployer(input);
+  if (!employer) {
     const why = input.pageText ? "from its page text" : "without page text";
     run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
   } else {
-    const findings = await gather(target, ctx.sources, run);
+    const findings = await collectFindings(employer, ctx.sources, run);
     try {
-      report = await reason(input, target, findings, ctx, run);
+      report = await draftReport(input, employer, findings, ctx, run);
     } catch (error) {
       run.issues.push(`The LLM call failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (report) report = verify(report);
+    if (report) report = verifyContacts(report);
   }
 
-  const status = statusOf(target, report);
+  const status = decideStatus(employer, report);
   const durationMs = elapsedSince(startedAt);
   run.emit({ type: "finished", status, durationMs });
 
@@ -84,8 +84,8 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
   };
 }
 
-// Identify: the Target from the pasted page text. Anything it can't tell stays empty.
-function identify(input: JobInput): Target | null {
+// The Employer from the pasted page text. Anything it can't tell stays empty.
+function findEmployer(input: JobInput): Employer | null {
   const lines = (input.pageText ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
 
   const titled = /^(?<role>.+?)\s+at\s+(?<company>.+)$/.exec(lines[0] ?? "");
@@ -102,12 +102,12 @@ function identify(input: JobInput): Target | null {
   return null;
 }
 
-// Gather: the Findings from every Source in use. Timeouts and failures as Issues come with the first real Source.
-async function gather(target: Target, sources: Source[], run: Run): Promise<Finding[]> {
+// The Findings from every Source in use. Timeouts and failures as Issues come with the first real Source.
+async function collectFindings(employer: Employer, sources: Source[], run: Run): Promise<Finding[]> {
   const findings = await Promise.all(
     sources.map(async (source) => {
       const startedAt = Date.now();
-      const found = await source.run(target, {});
+      const found = await source.run(employer, {});
       run.emit({ type: "source_run", source: source.id, findings: found.length, durationMs: elapsedSince(startedAt) });
       return found;
     }),
@@ -121,15 +121,15 @@ const submitReportTool = {
   inputSchema: z.toJSONSchema(Report, { io: "input" }) as Record<string, unknown>,
 };
 
-// Reason: one agent, in a hand-written loop where every tool call comes back here (ADR-0002).
-async function reason(
+// The Report from one agent, in a hand-written loop where every tool call comes back here (ADR-0002).
+async function draftReport(
   input: JobInput,
-  target: Target,
+  employer: Employer,
   findings: Finding[],
   ctx: ResearchContext,
   { emit, issues, usage }: Run,
 ): Promise<Report | null> {
-  const messages: Message[] = [{ role: "user", text: researchRequest(input, target, findings) }];
+  const messages: Message[] = [{ role: "user", text: researchRequest(input, employer, findings) }];
   let report: Report | null = null;
 
   while (usage.steps < ctx.budget.maxSteps) {
@@ -183,11 +183,11 @@ async function reason(
   return null;
 }
 
-// Verify: Contacts pass through unchanged for now.
-function verify(report: Report): Report {
+// Contacts pass through unchanged for now.
+function verifyContacts(report: Report): Report {
   return report;
 }
 
-function statusOf(target: Target | null, report: Report | null): Status {
-  return target && report ? "ok" : "failed";
+function decideStatus(employer: Employer | null, report: Report | null): Status {
+  return employer && report ? "ok" : "failed";
 }

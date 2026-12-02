@@ -24,20 +24,20 @@ _Avoid_: Notes, hints
 One attempt to research one **Job Posting**.
 _Avoid_: Job, task, execution
 
-**Target**:
-The company, role and team a **Job Posting** points at.
-_Avoid_: Subject, entity
+**Employer**:
+The company a **Job Posting** is for, together with the role and team it points at.
+_Avoid_: Target, subject, entity
 
 **Need**:
 A kind of information a **Report** requires: role, company, people or activity.
 _Avoid_: Section, category
 
 **Source**:
-A place information about a **Target** can come from, such as the company's website, its GitHub organisation or LinkedIn.
+A place information about an **Employer** can come from, such as the company's website, its GitHub organisation or LinkedIn.
 _Avoid_: Provider, scraper, integration
 
 **Finding**:
-A single piece of information about a **Target** obtained from a **Source**: a fact, a person, an **Activity** or the text of a page.
+A single piece of information about an **Employer** obtained from a **Source**: a fact, a person, an **Activity** or the text of a page.
 _Avoid_: Result, hit, datum
 
 **Evidence**:
@@ -81,7 +81,7 @@ A **Status** meaning no usable **Report** was produced.
 _Avoid_: Error
 
 **Contact**:
-A real person at the **Target** worth reaching out to, such as the hiring manager, a team lead, a team member or the recruiter.
+A real person at the **Employer** worth reaching out to, such as the hiring manager, a team lead, a team member or the recruiter.
 _Avoid_: Lead, candidate, people, person
 
 **Verified**:

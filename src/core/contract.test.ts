@@ -5,7 +5,7 @@ import events from "../../test/fixtures/agent-events.json" with { type: "json" }
 import failedResult from "../../test/fixtures/research-result.failed.json" with { type: "json" };
 import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
 import partialResult from "../../test/fixtures/research-result.partial.json" with { type: "json" };
-import { AgentEvent, Finding, JobInput, Profile, ResearchResult, Target } from "./contract.js";
+import { AgentEvent, Employer, Finding, JobInput, Profile, ResearchResult } from "./contract.js";
 
 describe("Research Result contract", () => {
   it.each([
@@ -58,8 +58,8 @@ describe("Research Run input contract", () => {
     expect(Finding.safeParse(finding).success).toBe(false);
   });
 
-  it("accepts a Target with only the company", () => {
-    expect(Target.safeParse({ company: "Acme Payments" }).success).toBe(true);
+  it("accepts a Employer with only the company", () => {
+    expect(Employer.safeParse({ company: "Acme Payments" }).success).toBe(true);
   });
 
   it("accepts a JobInput with page text and Extra Context", () => {

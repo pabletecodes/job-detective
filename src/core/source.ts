@@ -1,4 +1,4 @@
-import type { Finding, Need, Target } from "./contract.js";
+import type { Employer, Finding, Need } from "./contract.js";
 
 // What a Source may use from the outside world. Empty until the first Source needs something.
 export type SourceDeps = Record<string, never>;
@@ -7,5 +7,5 @@ export type SourceDeps = Record<string, never>;
 export interface Source {
   id: string;
   provides: Need[];
-  run(target: Target, deps: SourceDeps): Promise<Finding[]>;
+  run(employer: Employer, deps: SourceDeps): Promise<Finding[]>;
 }

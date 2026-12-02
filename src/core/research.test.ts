@@ -45,7 +45,7 @@ function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
 }
 
 describe("research", () => {
-  it("is Ok with the Report the agent submits when the Target is identified", async () => {
+  it("is Ok with the Report the agent submits when the Employer is identified", async () => {
     const { ctx } = setup([submit(report)]);
 
     const result = await research(input, ctx);
@@ -68,7 +68,7 @@ describe("research", () => {
   it.each([
     ["a 'Company:' line", "Senior Backend Engineer\nCompany: Acme Payments\nMadrid, hybrid."],
     ["an 'About' heading", "Senior Backend Engineer\nMadrid, hybrid.\n\nAbout Acme Payments\nWe move money."],
-  ])("identifies the Target from %s and asks the agent about it", async (_case, pageText) => {
+  ])("identifies the Employer from %s and asks the agent about it", async (_case, pageText) => {
     const { ctx, llm } = setup([submit(report)]);
 
     const result = await research({ ...input, pageText }, ctx);
@@ -121,7 +121,7 @@ describe("research", () => {
     ]);
   });
 
-  it("emits started and finished when the Target can't be identified", async () => {
+  it("emits started and finished when the Employer can't be identified", async () => {
     const { ctx, events } = setup([]);
 
     await research({ ...input, pageText: undefined }, ctx);

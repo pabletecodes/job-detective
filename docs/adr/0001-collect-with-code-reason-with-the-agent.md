@@ -1,6 +1,6 @@
 # Collect with code, reason with the agent
 
-A Research Run is a fixed workflow with one agentic step in the middle: identifying the Target, running the Sources and verifying Contacts are plain code, and the LLM only merges Findings, fills gaps with web search/fetch and writes the Report. Code-driven collection is predictable, cheap, cacheable and testable; giving the agent fewer tools also makes it err less, especially with local models.
+A Research Run is a fixed workflow with one agentic step in the middle: identifying the Employer, running the Sources and verifying Contacts are plain code, and the LLM only merges Findings, fills gaps with web search/fetch and writes the Report. Code-driven collection is predictable, cheap, cacheable and testable; giving the agent fewer tools also makes it err less, especially with local models.
 
 ## Considered Options
 
