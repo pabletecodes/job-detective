@@ -1,0 +1,40 @@
+[
+  {
+    "kind": "fact",
+    "about": "role",
+    "field": "location",
+    "value": "Madrid, Spain",
+    "evidence": { "source": "ats", "url": "https://jobs.ashbyhq.com/acme-payments/1234", "fetched": true }
+  },
+  {
+    "kind": "fact",
+    "about": "company",
+    "field": "foundingDate",
+    "value": "2019",
+    "evidence": { "source": "companySite", "url": "https://acme-payments.example/about", "fetched": true }
+  },
+  {
+    "kind": "person",
+    "name": "Lucía Romero",
+    "title": "Engineering Manager, Payments Platform",
+    "profileUrl": "https://www.linkedin.com/in/lucia-romero-example",
+    "evidence": {
+      "source": "companySite",
+      "url": "https://acme-payments.example/team",
+      "snippet": "Lucía Romero — Engineering Manager, Payments Platform",
+      "fetched": true
+    }
+  },
+  {
+    "kind": "activity",
+    "text": "How we made our payment APIs idempotent",
+    "evidence": { "source": "companySite", "url": "https://acme-payments.example/blog/idempotency", "fetched": true }
+  },
+  {
+    "kind": "page",
+    "need": "people",
+    "title": "Our team — Acme Payments",
+    "text": "Meet the team. Lucía Romero, Engineering Manager, Payments Platform. Javier Gil, Staff Engineer.",
+    "evidence": { "source": "companySite", "url": "https://acme-payments.example/team", "fetched": true }
+  }
+]

@@ -1,0 +1,23 @@
+# job-detective
+
+Researches a Job Posting into a Report: the role, the company, the people worth contacting and how to reach them. See [`GLOSSARY.md`](GLOSSARY.md) for the vocabulary and [`docs/adr/`](docs/adr) for the decisions behind it.
+
+## Development
+
+Node 22 or later.
+
+```sh
+npm install
+npm test           # vitest
+npm run typecheck  # tsc
+```
+
+TypeScript runs directly with [tsx](https://tsx.is): `npx tsx <file.ts>`.
+
+- `src/core`: the engine and its contract (`src/core/contract.ts`, zod schemas for everything that goes into and comes out of a Research Run). It takes everything as parameters and never imports from the adapters.
+- `src/adapters`: everything that touches the outside world.
+- `test/fixtures`: example Research Results, Findings and Trace events that validate against the contract, for reuse in tests.
+
+## Licence
+
+[MIT](LICENSE)

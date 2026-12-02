@@ -1,0 +1,75 @@
+[
+  {
+    "type": "started",
+    "ts": "2026-12-02T10:00:00.000Z",
+    "jobId": "acme-payments-senior-backend",
+    "url": "https://jobs.ashbyhq.com/acme-payments/1234",
+    "model": "anthropic:claude-sonnet-5-5",
+    "sources": [
+      "ats",
+      "companySite"
+    ]
+  },
+  {
+    "type": "source_run",
+    "ts": "2026-12-02T10:00:02.100Z",
+    "jobId": "acme-payments-senior-backend",
+    "source": "ats",
+    "findings": 9,
+    "durationMs": 2100
+  },
+  {
+    "type": "source_run",
+    "ts": "2026-12-02T10:00:15.000Z",
+    "jobId": "acme-payments-senior-backend",
+    "source": "companySite",
+    "findings": 0,
+    "durationMs": 15000,
+    "issue": "The companySite Source timed out after 15s."
+  },
+  {
+    "type": "llm_call",
+    "ts": "2026-12-02T10:00:21.400Z",
+    "jobId": "acme-payments-senior-backend",
+    "step": 1,
+    "inputTokens": 6200,
+    "outputTokens": 180,
+    "costUsd": 0.021,
+    "durationMs": 6400
+  },
+  {
+    "type": "tool_call",
+    "ts": "2026-12-02T10:00:22.900Z",
+    "jobId": "acme-payments-senior-backend",
+    "step": 1,
+    "tool": "webSearch",
+    "input": {
+      "query": "Acme Payments engineering manager payments platform"
+    },
+    "ok": true,
+    "durationMs": 1500
+  },
+  {
+    "type": "budget_hit",
+    "ts": "2026-12-02T10:01:05.000Z",
+    "jobId": "acme-payments-senior-backend",
+    "steps": 30,
+    "costUsd": 0.41,
+    "exceeded": "steps"
+  },
+  {
+    "type": "verification",
+    "ts": "2026-12-02T10:01:10.000Z",
+    "jobId": "acme-payments-senior-backend",
+    "contact": "Pedro Invented",
+    "outcome": "dropped",
+    "reason": "No Evidence contains both the name and the company."
+  },
+  {
+    "type": "finished",
+    "ts": "2026-12-02T10:01:14.000Z",
+    "jobId": "acme-payments-senior-backend",
+    "status": "partial",
+    "durationMs": 74000
+  }
+]
