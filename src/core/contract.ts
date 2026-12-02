@@ -68,7 +68,7 @@ export const Status = z.enum(["ok", "partial", "failed"]);
 export type Status = z.infer<typeof Status>;
 
 // null when the model's price is unknown; 0 for local models.
-const CostUsd = z.number().nonnegative().nullable();
+export const CostUsd = z.number().nonnegative().nullable();
 
 export const Report = z.object({
   role: z.object({

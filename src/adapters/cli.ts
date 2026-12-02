@@ -9,14 +9,14 @@ import { selectSources } from "./sources.js";
 
 const usage = "Usage: research <url> --profile <file> [--page-text <file>]";
 
-export type CliEnv = {
+export type CliIO = {
   env: Record<string, string | undefined>;
   cwd: string;
   print: (line: string) => void;
 };
 
 // `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json.
-export async function runCli(argv: string[], { env, cwd, print }: CliEnv): Promise<number> {
+export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promise<number> {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,

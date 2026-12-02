@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import findings from "../../test/fixtures/findings.json" with { type: "json" };
 import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
-import { AgentEvent, type JobInput, ResearchResult } from "./contract.js";
+import { AgentEvent, Finding, type JobInput, ResearchResult } from "./contract.js";
 import { type LLMReply, replayLLM } from "./llm.js";
 import { defaultBudget, research, type ResearchContext } from "./research.js";
+import type { Source } from "./source.js";
 
 const report = okResult.report;
 
@@ -128,6 +130,28 @@ describe("research", () => {
       expect.objectContaining({ type: "started" }),
       expect.objectContaining({ type: "finished", status: "failed" }),
     ]);
+  });
+
+  it("is Failed with an Issue when the LLM call fails", async () => {
+    const { ctx, events } = setup([]);
+
+    const result = await research(input, ctx);
+
+    expect(ResearchResult.parse(result)).toEqual(result);
+    expect(result.status).toBe("failed");
+    expect(result.issues).toEqual([expect.stringMatching(/LLM call failed/)]);
+    expect(events.at(-1)).toMatchObject({ type: "finished", status: "failed" });
+  });
+
+  it("emits a source_run event for each Source in use", async () => {
+    const [page] = findings.filter((f) => f.kind === "page");
+    const source: Source = { id: "companySite", provides: ["people"], run: async () => [Finding.parse(page)] };
+    const { ctx, events } = setup([submit(report)], { sources: [source] });
+
+    const result = await research(input, ctx);
+
+    expect(result.meta.sources).toEqual(["companySite"]);
+    expect(events).toContainEqual(expect.objectContaining({ type: "source_run", source: "companySite", findings: 1 }));
   });
 
   it.each([

@@ -1,6 +1,9 @@
+import { z } from "zod";
+import { CostUsd } from "./contract.js";
+
 // Our own LLM interface (ADR-0002): tools carry no `execute`, so every tool call comes back to the loop.
 
-export type ToolCall = { id: string; name: string; input: unknown };
+export type ToolCall = LLMReply["toolCalls"][number];
 
 export type ToolResult = { toolCallId: string; toolName: string; output: string };
 
@@ -13,14 +16,14 @@ export type ToolSpec = { name: string; description: string; inputSchema: Record<
 
 export type LLMRequest = { system: string; messages: Message[]; tools: ToolSpec[] };
 
-export type LLMReply = {
-  text?: string;
-  toolCalls: ToolCall[];
-  inputTokens: number;
-  outputTokens: number;
-  // null when the model's price is unknown; 0 for local models.
-  costUsd: number | null;
-};
+export const LLMReply = z.object({
+  text: z.string().optional(),
+  toolCalls: z.array(z.object({ id: z.string(), name: z.string(), input: z.unknown() })),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  costUsd: CostUsd,
+});
+export type LLMReply = z.infer<typeof LLMReply>;
 
 export interface LLMClient {
   // As `provider:model`, recorded in the Research Result.

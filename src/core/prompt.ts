@@ -17,7 +17,7 @@ The job seeker's Profile:
 ${profile}`;
 }
 
-export function researchBrief(input: JobInput, target: Target, findings: Finding[]): string {
+export function researchRequest(input: JobInput, target: Target, findings: Finding[]): string {
   const sections = [
     `Job Posting URL: ${input.url}`,
     `Target:\n${JSON.stringify(target, null, 2)}`,

@@ -10,9 +10,10 @@ import {
   type Target,
 } from "./contract.js";
 import type { LLMClient, Message, ToolResult } from "./llm.js";
-import { PROMPT_VERSION, researchBrief, systemPrompt } from "./prompt.js";
+import { PROMPT_VERSION, researchRequest, systemPrompt } from "./prompt.js";
 import type { Source } from "./source.js";
 
+// Only maxSteps is enforced so far; the cost limit and Partial on running out come with the Budget ticket.
 export type Budget = { maxSteps: number; maxCostUsd: number };
 
 export const defaultBudget: Budget = { maxSteps: 30, maxCostUsd: 0.5 };
@@ -29,46 +30,55 @@ export type ResearchContext = {
 // Distributes over the union so each event keeps its own fields.
 type EventBody<E = AgentEvent> = E extends AgentEvent ? Omit<E, "ts" | "jobId"> : never;
 
-type Usage = { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
+// What a Research Run accumulates as it goes: its Trace, its Issues and what it spent.
+type Run = {
+  emit: (event: EventBody) => void;
+  issues: string[];
+  usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
+};
+
+const elapsedSince = (startedAt: number) => Date.now() - startedAt;
 
 export async function research(input: JobInput, ctx: ResearchContext): Promise<ResearchResult> {
   const startedAt = Date.now();
-  const emit = (event: EventBody) =>
-    ctx.onEvent({ ...event, ts: new Date().toISOString(), jobId: input.jobId } as AgentEvent);
-  const issues: string[] = [];
-  const usage: Usage = { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+  const run: Run = {
+    emit: (event) => ctx.onEvent({ ...event, ts: new Date().toISOString(), jobId: input.jobId } as AgentEvent),
+    issues: [],
+    usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
+  };
   const sourceIds = ctx.sources.map((s) => s.id);
 
-  emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
+  run.emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
 
   let report: Report | null = null;
   const target = identify(input);
   if (!target) {
-    issues.push(
-      input.pageText
-        ? "Couldn't tell which company the Job Posting is for from its page text."
-        : "Couldn't tell which company the Job Posting is for: no page text was given.",
-    );
+    const why = input.pageText ? "from its page text" : "without page text";
+    run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
   } else {
-    const findings = await gather(target, ctx.sources);
-    report = await reason(input, target, findings, ctx, emit, usage, issues);
+    const findings = await gather(target, ctx.sources, run);
+    try {
+      report = await reason(input, target, findings, ctx, run);
+    } catch (error) {
+      run.issues.push(`The LLM call failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
     if (report) report = verify(report);
   }
 
   const status = statusOf(target, report);
-  const durationMs = Date.now() - startedAt;
-  emit({ type: "finished", status, durationMs });
+  const durationMs = elapsedSince(startedAt);
+  run.emit({ type: "finished", status, durationMs });
 
   return {
     status,
     report,
-    issues,
+    issues: run.issues,
     meta: {
       jobId: input.jobId,
       model: ctx.llm.model,
       promptVersion: PROMPT_VERSION,
       sources: sourceIds,
-      ...usage,
+      ...run.usage,
       durationMs,
     },
   };
@@ -92,10 +102,17 @@ function identify(input: JobInput): Target | null {
   return null;
 }
 
-// Gather: the Findings from every Source in use.
-async function gather(target: Target, sources: Source[]): Promise<Finding[]> {
-  const results = await Promise.all(sources.map((source) => source.run(target, {})));
-  return results.flat();
+// Gather: the Findings from every Source in use. Timeouts and failures as Issues come with the first real Source.
+async function gather(target: Target, sources: Source[], run: Run): Promise<Finding[]> {
+  const findings = await Promise.all(
+    sources.map(async (source) => {
+      const startedAt = Date.now();
+      const found = await source.run(target, {});
+      run.emit({ type: "source_run", source: source.id, findings: found.length, durationMs: elapsedSince(startedAt) });
+      return found;
+    }),
+  );
+  return findings.flat();
 }
 
 const submitReportTool = {
@@ -110,11 +127,9 @@ async function reason(
   target: Target,
   findings: Finding[],
   ctx: ResearchContext,
-  emit: (event: EventBody) => void,
-  usage: Usage,
-  issues: string[],
+  { emit, issues, usage }: Run,
 ): Promise<Report | null> {
-  const messages: Message[] = [{ role: "user", text: researchBrief(input, target, findings) }];
+  const messages: Message[] = [{ role: "user", text: researchRequest(input, target, findings) }];
   let report: Report | null = null;
 
   while (usage.steps < ctx.budget.maxSteps) {
@@ -134,7 +149,7 @@ async function reason(
       inputTokens: reply.inputTokens,
       outputTokens: reply.outputTokens,
       costUsd: reply.costUsd,
-      durationMs: Date.now() - callStartedAt,
+      durationMs: elapsedSince(callStartedAt),
     });
 
     if (reply.toolCalls.length === 0) {
@@ -156,7 +171,7 @@ async function reason(
       } else {
         output = `Unknown tool: ${call.name}`;
       }
-      emit({ type: "tool_call", step, tool: call.name, input: call.input, ok, durationMs: Date.now() - toolStartedAt });
+      emit({ type: "tool_call", step, tool: call.name, input: call.input, ok, durationMs: elapsedSince(toolStartedAt) });
       results.push({ toolCallId: call.id, toolName: call.name, output });
     }
     if (report) return report;
