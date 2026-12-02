@@ -42,13 +42,13 @@ export async function draftReport(
   employer: Employer,
   findings: Finding[],
   ctx: ResearchContext,
-  { emit, issues, usage, recordUsage }: RunState,
+  { emit, issues, usage, countStep, recordUsage }: RunState,
 ): Promise<Report | null> {
   const messages: Message[] = [{ role: "user", text: researchRequest(input, employer, findings) }];
   let report: Report | null = null;
 
   while (usage.steps < ctx.budget.maxSteps) {
-    const step = ++usage.steps;
+    const step = countStep();
     const callStartedAt = Date.now();
     const reply = await ctx.llm.generate({
       system: systemPrompt(ctx.profile),

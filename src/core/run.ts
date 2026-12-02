@@ -24,6 +24,7 @@ export type RunState = {
   emit: (event: EventBody) => void;
   issues: string[];
   usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
+  countStep: () => number;
   recordUsage: (reply: Pick<LLMReply, "inputTokens" | "outputTokens" | "costUsd">) => void;
 };
 
@@ -40,6 +41,7 @@ export function startRun(input: JobInput, ctx: ResearchContext): RunState {
     },
     issues: [],
     usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
+    countStep: () => ++run.usage.steps,
     recordUsage: (reply) => {
       const { usage } = run;
       usage.inputTokens += reply.inputTokens;
@@ -62,9 +64,9 @@ export class StepFailure extends Error {
 }
 
 // Runs one step, so that anything it throws says which step it came from.
-export async function inStep<T>(step: StepName, run: () => T | Promise<T>): Promise<T> {
+export async function inStep<T>(step: StepName, body: () => T | Promise<T>): Promise<T> {
   try {
-    return await run();
+    return await body();
   } catch (error) {
     throw new StepFailure(step, error);
   }
