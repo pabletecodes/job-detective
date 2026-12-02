@@ -5,12 +5,16 @@ The `research` command: parses its arguments, builds the context with `src/wirin
 ## Running the CLI
 
 ```sh
-LLM_MODEL=fake:test/fixtures/llm-replies.submit-report.json \
+ANTHROPIC_API_KEY=sk-ant-… LLM_MODEL=anthropic:claude-opus-5-5 \
   npm run research -- https://jobs.ashbyhq.com/acme-payments/1234 \
   --profile test/fixtures/profile.txt --page-text test/fixtures/job-posting.txt
 ```
 
-- `LLM_MODEL`: `provider:model`. Only `fake:<recorded replies file>` exists so far; it replays recorded LLM replies with no network access or cost.
+- `LLM_MODEL`: `provider:model`, one of:
+  - `anthropic:<model>`, such as `anthropic:claude-opus-5-5`. Needs `ANTHROPIC_API_KEY`.
+  - `ollama:<model>`, such as `ollama:qwen3:8b`, with a tool-calling model. Talks to `http://localhost:11434/v1` unless `LLM_BASE_URL` says otherwise.
+  - `openai-compatible:<model>`, for any server with an OpenAI-compatible chat completions API at `LLM_BASE_URL`.
+  - `fake:<recorded replies file>`, such as `fake:test/fixtures/llm-replies.submit-report.json`. Replays recorded LLM replies with no network access or cost.
 - `SOURCES`: comma-separated Source ids. None are registered yet.
 
-The Research Result is written to `./out/<jobId>.json`.
+The Research Result is written to `./out/<jobId>.json`. Its `meta` records the tokens, the cost and the duration of the run. The cost comes from the pricing table in `src/core/pricing.ts`: `ollama:` and `fake:` cost $0, and a model missing from the table (including every `openai-compatible:` model) has `costUsd: null`.

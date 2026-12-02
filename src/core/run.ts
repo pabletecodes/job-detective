@@ -11,7 +11,7 @@ export type RunState = {
   issues: string[];
   usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
   countStep: () => number;
-  recordUsage: (reply: Pick<LLMReply, "inputTokens" | "outputTokens" | "costUsd">) => void;
+  recordUsage: (call: Pick<LLMReply, "inputTokens" | "outputTokens"> & { costUsd: number | null }) => void;
 };
 
 export function startRun(input: JobInput, ctx: ResearchContext): RunState {
@@ -28,11 +28,11 @@ export function startRun(input: JobInput, ctx: ResearchContext): RunState {
     issues: [],
     usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
     countStep: () => ++run.usage.steps,
-    recordUsage: (reply) => {
+    recordUsage: (call) => {
       const { usage } = run;
-      usage.inputTokens += reply.inputTokens;
-      usage.outputTokens += reply.outputTokens;
-      usage.costUsd = usage.costUsd === null || reply.costUsd === null ? null : usage.costUsd + reply.costUsd;
+      usage.inputTokens += call.inputTokens;
+      usage.outputTokens += call.outputTokens;
+      usage.costUsd = usage.costUsd === null || call.costUsd === null ? null : usage.costUsd + call.costUsd;
     },
   };
   return run;

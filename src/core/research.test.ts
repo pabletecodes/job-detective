@@ -19,7 +19,6 @@ const submit = (reportInput: unknown, id = "call-1"): LLMReply => ({
   toolCalls: [{ id, name: "submit_report", input: reportInput }],
   inputTokens: 1000,
   outputTokens: 200,
-  costUsd: 0.01,
 });
 
 const textOnly = (text: string): LLMReply => ({
@@ -27,7 +26,6 @@ const textOnly = (text: string): LLMReply => ({
   toolCalls: [],
   inputTokens: 500,
   outputTokens: 50,
-  costUsd: 0.005,
 });
 
 function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
@@ -61,8 +59,32 @@ describe("research", () => {
       steps: 1,
       inputTokens: 1000,
       outputTokens: 200,
-      costUsd: 0.01,
+      costUsd: 0,
     });
+    expect(result.meta.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it.each([
+    // Claude Sonnet 5.5: $2 in / $10 out per million tokens, so 1000 in + 200 out is $0.002 + $0.002.
+    ["a priced model", "anthropic:claude-sonnet-5-5", 0.004],
+    ["a local model", "ollama:qwen3:8b", 0],
+    ["an unknown Anthropic model", "anthropic:claude-unreleased-9", null],
+    ["a model behind an OpenAI-compatible server", "openai-compatible:some-model", null],
+  ])("records the cost of %s in meta and the llm_call events", async (_case, model, costUsd) => {
+    const replies = [submit({ role: {} }), submit(report, "call-2")];
+    const { ctx, events } = setup([], { llm: replayLLM(replies, model) });
+
+    const result = await research(input, ctx);
+
+    expect(result.meta).toMatchObject({ model, steps: 2, inputTokens: 2000, outputTokens: 400 });
+    if (costUsd === null) expect(result.meta.costUsd).toBeNull();
+    else expect(result.meta.costUsd).toBeCloseTo(costUsd * 2, 10);
+    const llmCalls = events.filter((e) => e.type === "llm_call");
+    expect(llmCalls).toHaveLength(2);
+    for (const call of llmCalls) {
+      if (costUsd === null) expect(call.costUsd).toBeNull();
+      else expect(call.costUsd).toBeCloseTo(costUsd, 10);
+    }
   });
 
   it.each([
@@ -115,7 +137,7 @@ describe("research", () => {
     expect(events.every((e) => e.jobId === input.jobId)).toBe(true);
     expect(events).toEqual([
       expect.objectContaining({ type: "started", url: input.url, model: "fake", sources: [] }),
-      expect.objectContaining({ type: "llm_call", step: 1, inputTokens: 1000, outputTokens: 200, costUsd: 0.01 }),
+      expect.objectContaining({ type: "llm_call", step: 1, inputTokens: 1000, outputTokens: 200, costUsd: 0 }),
       expect.objectContaining({ type: "tool_call", step: 1, tool: "submit_report", ok: true }),
       expect.objectContaining({ type: "finished", status: "ok" }),
     ]);

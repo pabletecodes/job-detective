@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { CostUsd } from "./contract.js";
 
 // Our own LLM interface (ADR-0002): tools carry no `execute`, so every tool call comes back to the loop.
 
@@ -21,7 +20,6 @@ export const LLMReply = z.object({
   toolCalls: z.array(z.object({ id: z.string(), name: z.string(), input: z.unknown() })),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
-  costUsd: CostUsd,
 });
 export type LLMReply = z.infer<typeof LLMReply>;
 

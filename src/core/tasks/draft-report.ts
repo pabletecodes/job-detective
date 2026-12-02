@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type Employer, type Finding, type JobInput, type Profile, Report } from "../contract.js";
 import type { Message, ToolResult } from "../llm.js";
 import type { ResearchContext } from "../context.js";
+import { costOf } from "../pricing.js";
 import { elapsedSince, type RunState } from "../run.js";
 
 // Bump whenever the prompt changes, so Research Results can be compared across versions.
@@ -56,13 +57,14 @@ export async function draftReport(
       messages: [...messages],
       tools: [submitReportTool],
     });
-    recordUsage(reply);
+    const costUsd = costOf(ctx.llm.model, reply);
+    recordUsage({ ...reply, costUsd });
     emit({
       type: "llm_call",
       step,
       inputTokens: reply.inputTokens,
       outputTokens: reply.outputTokens,
-      costUsd: reply.costUsd,
+      costUsd,
       durationMs: elapsedSince(callStartedAt),
     });
 

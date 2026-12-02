@@ -36,7 +36,7 @@ export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promis
 
   const result = await research(input, {
     profile: Profile.parse(await read(values.profile)),
-    llm: await buildLLMClient(env.LLM_MODEL, cwd),
+    llm: await buildLLMClient(env, cwd),
     sources: selectSources(env.SOURCES),
     budget: defaultBudget,
     onEvent: (event) => print(formatEvent(event)),
