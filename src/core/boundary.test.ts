@@ -17,3 +17,16 @@ it("the core never imports from the adapters", async () => {
   }
   expect(offenders).toEqual([]);
 });
+
+it("the core never reads environment variables", async () => {
+  const files = (await readdir(coreDir, { recursive: true })).filter((f) => f.endsWith(".ts"));
+
+  const offenders: string[] = [];
+  for (const file of files) {
+    const source = await readFile(join(coreDir, file), "utf8");
+    if (/\bprocess\s*\.\s*env\b|\bimport\.meta\.env\b|\bprocess\.loadEnvFile\b/.test(source)) {
+      offenders.push(file);
+    }
+  }
+  expect(offenders).toEqual([]);
+});

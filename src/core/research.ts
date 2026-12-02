@@ -1,0 +1,178 @@
+import { z } from "zod";
+import {
+  type AgentEvent,
+  type Finding,
+  type JobInput,
+  type Profile,
+  Report,
+  type ResearchResult,
+  type Status,
+  type Target,
+} from "./contract.js";
+import type { LLMClient, Message, ToolResult } from "./llm.js";
+import { PROMPT_VERSION, researchBrief, systemPrompt } from "./prompt.js";
+import type { Source } from "./source.js";
+
+export type Budget = { maxSteps: number; maxCostUsd: number };
+
+export const defaultBudget: Budget = { maxSteps: 30, maxCostUsd: 0.5 };
+
+// Everything a Research Run needs comes in here; the core never reads the environment.
+export type ResearchContext = {
+  profile: Profile;
+  llm: LLMClient;
+  sources: Source[];
+  budget: Budget;
+  onEvent: (event: AgentEvent) => void;
+};
+
+// Distributes over the union so each event keeps its own fields.
+type EventBody<E = AgentEvent> = E extends AgentEvent ? Omit<E, "ts" | "jobId"> : never;
+
+type Usage = { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
+
+export async function research(input: JobInput, ctx: ResearchContext): Promise<ResearchResult> {
+  const startedAt = Date.now();
+  const emit = (event: EventBody) =>
+    ctx.onEvent({ ...event, ts: new Date().toISOString(), jobId: input.jobId } as AgentEvent);
+  const issues: string[] = [];
+  const usage: Usage = { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+  const sourceIds = ctx.sources.map((s) => s.id);
+
+  emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
+
+  let report: Report | null = null;
+  const target = identify(input);
+  if (!target) {
+    issues.push(
+      input.pageText
+        ? "Couldn't tell which company the Job Posting is for from its page text."
+        : "Couldn't tell which company the Job Posting is for: no page text was given.",
+    );
+  } else {
+    const findings = await gather(target, ctx.sources);
+    report = await reason(input, target, findings, ctx, emit, usage, issues);
+    if (report) report = verify(report);
+  }
+
+  const status = statusOf(target, report);
+  const durationMs = Date.now() - startedAt;
+  emit({ type: "finished", status, durationMs });
+
+  return {
+    status,
+    report,
+    issues,
+    meta: {
+      jobId: input.jobId,
+      model: ctx.llm.model,
+      promptVersion: PROMPT_VERSION,
+      sources: sourceIds,
+      ...usage,
+      durationMs,
+    },
+  };
+}
+
+// Identify: the Target from the pasted page text. Anything it can't tell stays empty.
+function identify(input: JobInput): Target | null {
+  const lines = (input.pageText ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+
+  const titled = /^(?<role>.+?)\s+at\s+(?<company>.+)$/.exec(lines[0] ?? "");
+  if (titled?.groups) return { company: titled.groups.company!, role: titled.groups.role! };
+
+  for (const line of lines) {
+    const labelled = /^(?:company|empresa)\s*:\s*(?<company>.+)$/i.exec(line);
+    if (labelled?.groups) return { company: labelled.groups.company! };
+
+    // "About Acme Payments", but not "About the role" or "About us".
+    const heading = /^(?:about|sobre)\s+(?!(?:the|us|you|this|our|el|la|nosotros)\b)(?<company>.+)$/i.exec(line);
+    if (heading?.groups) return { company: heading.groups.company! };
+  }
+  return null;
+}
+
+// Gather: the Findings from every Source in use.
+async function gather(target: Target, sources: Source[]): Promise<Finding[]> {
+  const results = await Promise.all(sources.map((source) => source.run(target, {})));
+  return results.flat();
+}
+
+const submitReportTool = {
+  name: "submit_report",
+  description: "Submit the finished Report. Call it once, when the research is done.",
+  inputSchema: z.toJSONSchema(Report, { io: "input" }) as Record<string, unknown>,
+};
+
+// Reason: one agent, in a hand-written loop where every tool call comes back here (ADR-0002).
+async function reason(
+  input: JobInput,
+  target: Target,
+  findings: Finding[],
+  ctx: ResearchContext,
+  emit: (event: EventBody) => void,
+  usage: Usage,
+  issues: string[],
+): Promise<Report | null> {
+  const messages: Message[] = [{ role: "user", text: researchBrief(input, target, findings) }];
+  let report: Report | null = null;
+
+  while (usage.steps < ctx.budget.maxSteps) {
+    const step = ++usage.steps;
+    const callStartedAt = Date.now();
+    const reply = await ctx.llm.generate({
+      system: systemPrompt(ctx.profile),
+      messages: [...messages],
+      tools: [submitReportTool],
+    });
+    usage.inputTokens += reply.inputTokens;
+    usage.outputTokens += reply.outputTokens;
+    usage.costUsd = usage.costUsd === null || reply.costUsd === null ? null : usage.costUsd + reply.costUsd;
+    emit({
+      type: "llm_call",
+      step,
+      inputTokens: reply.inputTokens,
+      outputTokens: reply.outputTokens,
+      costUsd: reply.costUsd,
+      durationMs: Date.now() - callStartedAt,
+    });
+
+    if (reply.toolCalls.length === 0) {
+      issues.push("The agent stopped without submitting a valid Report.");
+      return null;
+    }
+
+    messages.push({ role: "assistant", text: reply.text, toolCalls: reply.toolCalls });
+    const results: ToolResult[] = [];
+    for (const call of reply.toolCalls) {
+      const toolStartedAt = Date.now();
+      let output: string;
+      let ok = false;
+      if (call.name === submitReportTool.name) {
+        const parsed = Report.safeParse(call.input);
+        ok = parsed.success;
+        output = parsed.success ? "Report received." : `Invalid Report:\n${z.prettifyError(parsed.error)}`;
+        if (parsed.success) report = parsed.data;
+      } else {
+        output = `Unknown tool: ${call.name}`;
+      }
+      emit({ type: "tool_call", step, tool: call.name, input: call.input, ok, durationMs: Date.now() - toolStartedAt });
+      results.push({ toolCallId: call.id, toolName: call.name, output });
+    }
+    if (report) return report;
+    messages.push({ role: "tool", results });
+  }
+
+  emit({ type: "budget_hit", exceeded: "steps", steps: usage.steps, costUsd: usage.costUsd });
+  issues.push(`The agent used all ${ctx.budget.maxSteps} steps of its Budget without submitting a valid Report.`);
+  return null;
+}
+
+// Verify: Contacts pass through unchanged for now.
+function verify(report: Report): Report {
+  return report;
+}
+
+function statusOf(target: Target | null, report: Report | null): Status {
+  return target && report ? "ok" : "failed";
+}

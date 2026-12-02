@@ -1,0 +1,3 @@
+Backend engineer with 6 years in payments, mostly TypeScript and PostgreSQL.
+Looking for a senior role on a product team in Madrid or remote within Spain.
+Red lines: no relocation outside Spain, no on-call more than one week a month.

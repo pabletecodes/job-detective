@@ -9,6 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "research": "tsx src/adapters/bin.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
+import { AgentEvent, type JobInput, ResearchResult } from "./contract.js";
+import { type LLMReply, replayLLM } from "./llm.js";
+import { defaultBudget, research, type ResearchContext } from "./research.js";
+
+const report = okResult.report;
+
+const input: JobInput = {
+  jobId: "acme-payments-senior-backend",
+  url: "https://jobs.ashbyhq.com/acme-payments/1234",
+  pageText: "Senior Backend Engineer at Acme Payments\nMadrid, hybrid. Payments Platform team.",
+};
+
+const submit = (reportInput: unknown, id = "call-1"): LLMReply => ({
+  toolCalls: [{ id, name: "submit_report", input: reportInput }],
+  inputTokens: 1000,
+  outputTokens: 200,
+  costUsd: 0.01,
+});
+
+const textOnly = (text: string): LLMReply => ({
+  text,
+  toolCalls: [],
+  inputTokens: 500,
+  outputTokens: 50,
+  costUsd: 0.005,
+});
+
+function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
+  const events: AgentEvent[] = [];
+  const llm = replayLLM(replies);
+  const ctx: ResearchContext = {
+    profile: "Backend engineer, 6 years in payments. No relocation outside Spain.",
+    llm,
+    sources: [],
+    budget: defaultBudget,
+    onEvent: (e) => events.push(e),
+    ...overrides,
+  };
+  return { ctx, events, llm };
+}
+
+describe("research", () => {
+  it("is Ok with the Report the agent submits when the Target is identified", async () => {
+    const { ctx } = setup([submit(report)]);
+
+    const result = await research(input, ctx);
+
+    expect(ResearchResult.parse(result)).toEqual(result);
+    expect(result.status).toBe("ok");
+    expect(result.report).toEqual(report);
+    expect(result.issues).toEqual([]);
+    expect(result.meta).toMatchObject({
+      jobId: input.jobId,
+      model: "fake",
+      sources: [],
+      steps: 1,
+      inputTokens: 1000,
+      outputTokens: 200,
+      costUsd: 0.01,
+    });
+  });
+
+  it.each([
+    ["a 'Company:' line", "Senior Backend Engineer\nCompany: Acme Payments\nMadrid, hybrid."],
+    ["an 'About' heading", "Senior Backend Engineer\nMadrid, hybrid.\n\nAbout Acme Payments\nWe move money."],
+  ])("identifies the Target from %s and asks the agent about it", async (_case, pageText) => {
+    const { ctx, llm } = setup([submit(report)]);
+
+    const result = await research({ ...input, pageText }, ctx);
+
+    expect(result.status).toBe("ok");
+    expect(llm.requests[0]?.messages[0]).toMatchObject({ role: "user", text: expect.stringContaining("Acme Payments") });
+  });
+
+  it("sends an invalid Report back to the agent with the validation error", async () => {
+    const { ctx, llm } = setup([submit({ role: { title: "Engineer" } }), submit(report, "call-2")]);
+
+    const result = await research(input, ctx);
+
+    expect(result.status).toBe("ok");
+    expect(result.meta.steps).toBe(2);
+    expect(llm.requests[1]?.messages.at(-1)).toMatchObject({
+      role: "tool",
+      results: [{ toolCallId: "call-1", toolName: "submit_report", output: expect.stringMatching(/invalid/i) }],
+    });
+  });
+
+  it.each([
+    ["stops without calling a tool", [submit({ role: {} }), textOnly("I couldn't finish the Report.")], defaultBudget],
+    ["runs out of steps", [submit({ role: {} }), submit({ role: {} }, "call-2")], { ...defaultBudget, maxSteps: 2 }],
+  ])("is Failed when the agent %s without a valid Report", async (_case, replies, budget) => {
+    const { ctx } = setup(replies, { budget });
+
+    const result = await research(input, ctx);
+
+    expect(ResearchResult.parse(result)).toEqual(result);
+    expect(result.status).toBe("failed");
+    expect(result.report).toBeNull();
+    expect(result.issues).toEqual([expect.stringMatching(/report/i)]);
+    expect(result.meta.steps).toBe(2);
+  });
+
+  it("emits started, llm_call, tool_call and finished events for the Job Posting", async () => {
+    const { ctx, events } = setup([submit(report)]);
+
+    await research(input, ctx);
+
+    expect(z.array(AgentEvent).parse(events)).toEqual(events);
+    expect(events.map((e) => e.type)).toEqual(["started", "llm_call", "tool_call", "finished"]);
+    expect(events.every((e) => e.jobId === input.jobId)).toBe(true);
+    expect(events).toEqual([
+      expect.objectContaining({ type: "started", url: input.url, model: "fake", sources: [] }),
+      expect.objectContaining({ type: "llm_call", step: 1, inputTokens: 1000, outputTokens: 200, costUsd: 0.01 }),
+      expect.objectContaining({ type: "tool_call", step: 1, tool: "submit_report", ok: true }),
+      expect.objectContaining({ type: "finished", status: "ok" }),
+    ]);
+  });
+
+  it("emits started and finished when the Target can't be identified", async () => {
+    const { ctx, events } = setup([]);
+
+    await research({ ...input, pageText: undefined }, ctx);
+
+    expect(events).toEqual([
+      expect.objectContaining({ type: "started" }),
+      expect.objectContaining({ type: "finished", status: "failed" }),
+    ]);
+  });
+
+  it.each([
+    ["page text that names no company", "We're hiring! Great perks, apply today."],
+    ["no page text", undefined],
+  ])("is Failed with an Issue, without calling the LLM, given %s", async (_case, pageText) => {
+    const { ctx, llm } = setup([submit(report)]);
+
+    const result = await research({ ...input, pageText }, ctx);
+
+    expect(ResearchResult.parse(result)).toEqual(result);
+    expect(result.status).toBe("failed");
+    expect(result.report).toBeNull();
+    expect(result.issues).toEqual([expect.stringMatching(/company/i)]);
+    expect(llm.requests).toHaveLength(0);
+  });
+});
