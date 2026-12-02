@@ -1,5 +1,5 @@
-import { readablePageFetcher } from "../adapters/readable-page.js";
-import { searxngSearch } from "../adapters/searxng.js";
+import { readablePageFetcher } from "../adapters/page-fetcher/readability.js";
+import { searxngSearch } from "../adapters/search/searxng.js";
 import type { PageFetcher, SearchProvider } from "../core/web.js";
 
 const searxngUrl = "http://localhost:8080";

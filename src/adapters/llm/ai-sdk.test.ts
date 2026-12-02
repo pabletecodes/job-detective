@@ -1,8 +1,8 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { expect, it } from "vitest";
-import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
-import { defaultBudget, research } from "../core/research.js";
-import { aiSdkLLM } from "./ai-sdk-llm.js";
+import okResult from "../../../test/fixtures/research-result.ok.json" with { type: "json" };
+import { defaultBudget, research } from "../../core/research.js";
+import { aiSdkLLM } from "./ai-sdk.js";
 
 const report = okResult.report;
 

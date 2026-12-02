@@ -1,7 +1,7 @@
 import { isProbablyReaderable, Readability } from "@mozilla/readability";
 import { JSDOM, VirtualConsole } from "jsdom";
-import type { FetchedPage, PageFetcher } from "../core/web.js";
-import { describeFetchError, fetchOrFail, statusOf } from "./http.js";
+import type { FetchedPage, PageFetcher } from "../../core/web.js";
+import { describeFetchError, fetchOrFail, statusOf } from "../http.js";
 
 // Says who is fetching: some sites refuse requests that carry no user agent.
 const userAgent = "Mozilla/5.0 (compatible; JobDetective/0.1; +https://github.com/pabletecodes/job-detective)";

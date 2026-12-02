@@ -1,5 +1,5 @@
 import { generateText, jsonSchema, type LanguageModel, type ModelMessage, tool, type ToolSet } from "ai";
-import type { LLMClient, Message, ToolSpec } from "../core/llm.js";
+import type { LLMClient, Message, ToolSpec } from "../../core/llm.js";
 
 // An LLMClient over the Vercel AI SDK. Tools are given without `execute`, so the SDK runs a single
 // model call and every tool call comes back to our agent loop (ADR-0002).

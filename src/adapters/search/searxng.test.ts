@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import recorded from "../../test/fixtures/web/searxng.acme-payments.json" with { type: "json" };
+import recorded from "../../../test/fixtures/web/searxng.acme-payments.json" with { type: "json" };
 import { searxngSearch } from "./searxng.js";
 
 // A fetch that answers every request with the given response and remembers the URLs it was asked for.

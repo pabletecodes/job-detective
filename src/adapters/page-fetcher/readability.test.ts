@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readablePageFetcher } from "./readable-page.js";
+import { readablePageFetcher } from "./readability.js";
 
-const fixtures = resolve(import.meta.dirname, "../../test/fixtures/web");
+const fixtures = resolve(import.meta.dirname, "../../../test/fixtures/web");
 const recorded = (file: string) => readFile(resolve(fixtures, file), "utf8");
 
 const html = (body: string, headers: Record<string, string> = {}) =>

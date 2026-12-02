@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { SearchHit, SearchProvider } from "../core/web.js";
-import { fetchOrFail, statusOf } from "./http.js";
+import type { SearchHit, SearchProvider } from "../../core/web.js";
+import { fetchOrFail, statusOf } from "../http.js";
 
 const SearxngResponse = z.object({ results: z.array(z.unknown()) });
 

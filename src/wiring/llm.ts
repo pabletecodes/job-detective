@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { z } from "zod";
-import { aiSdkLLM } from "../adapters/ai-sdk-llm.js";
+import { aiSdkLLM } from "../adapters/llm/ai-sdk.js";
 import { type LLMClient, LLMReply, replayLLM } from "../core/llm.js";
 
 const ollamaBaseUrl = "http://localhost:11434/v1";
