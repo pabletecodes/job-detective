@@ -3,8 +3,8 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
 import { defaultBudget, research } from "../core/research.js";
-import { buildLLMClient } from "./llm.js";
-import { selectSources } from "./sources.js";
+import { buildLLMClient } from "../wiring/llm.js";
+import { selectSources } from "../wiring/sources.js";
 
 const usage = "Usage: research <url> --profile <file> [--page-text <file>]";
 

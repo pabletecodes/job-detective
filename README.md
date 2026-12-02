@@ -14,8 +14,9 @@ npm run typecheck  # tsc
 
 TypeScript runs directly with [tsx](https://tsx.is): `npx tsx <file.ts>`.
 
-- `src/core`: the engine and its contract (`src/core/contract.ts`, zod schemas for everything that goes into and comes out of a Research Run). It takes everything as parameters and never imports from the adapters.
-- `src/adapters`: everything that touches the outside world.
+- `src/core`: the engine and its contract (`src/core/contract.ts`, zod schemas for everything that goes into and comes out of a Research Run). It takes everything as parameters and never imports from outside `src/core`.
+- `src/wiring`: builds the pieces of a Research Run's context from settings (`LLM_MODEL`, `SOURCES`), for any entry point.
+- `src/cli`: the `research` command.
 - `test/fixtures`: example Research Results, Findings and Trace events that validate against the contract, for reuse in tests.
 
 ## Licence

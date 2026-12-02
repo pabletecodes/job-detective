@@ -1,6 +1,6 @@
-# Adapters
+# CLI
 
-Everything that touches the outside world: reading env, building the `LLMClient`, search and fetch, and the CLI. Adapters import from `src/core`; the core never imports from here.
+The `research` command: parses its arguments, builds the context with `src/wiring` and prints one line per Trace event. The core never imports from here.
 
 ## Running the CLI
 
