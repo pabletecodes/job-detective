@@ -77,18 +77,25 @@ export async function draftReport(
     const results: ToolResult[] = [];
     for (const call of reply.toolCalls) {
       const toolStartedAt = Date.now();
-      let output: string;
-      let ok = false;
+      let error: string | undefined;
       if (call.name === submitReportTool.name) {
         const parsed = Report.safeParse(call.input);
-        ok = parsed.success;
-        output = parsed.success ? "Report received." : `Invalid Report:\n${z.prettifyError(parsed.error)}`;
         if (parsed.success) report = parsed.data;
+        else error = `Invalid Report:\n${z.prettifyError(parsed.error)}`;
       } else {
-        output = `Unknown tool: ${call.name}`;
+        error = `Unknown tool: ${call.name}`;
       }
-      emit({ type: "tool_call", step, tool: call.name, input: call.input, ok, durationMs: elapsedSince(toolStartedAt) });
-      results.push({ toolCallId: call.id, toolName: call.name, output });
+      const ok = error === undefined;
+      emit({
+        type: "tool_call",
+        step,
+        tool: call.name,
+        input: call.input,
+        ok,
+        ...(error !== undefined && { error }),
+        durationMs: elapsedSince(toolStartedAt),
+      });
+      results.push({ toolCallId: call.id, toolName: call.name, output: error ?? "Report received." });
     }
     if (report) return report;
     messages.push({ role: "tool", results });

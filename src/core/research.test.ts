@@ -109,6 +109,19 @@ describe("research", () => {
     });
   });
 
+  it("records why a submitted Report is invalid in its tool_call event", async () => {
+    const { ctx, events, llm } = setup([submit({ role: { title: "Engineer" } }), submit(report, "call-2")]);
+
+    await research(input, ctx);
+
+    const [rejected, accepted] = events.filter((e) => e.type === "tool_call");
+    expect(rejected).toMatchObject({ step: 1, tool: "submit_report", ok: false, error: expect.stringMatching(/company/) });
+    expect(accepted).toMatchObject({ step: 2, ok: true });
+    expect(accepted).not.toHaveProperty("error");
+    const sentBack = llm.requests[1]?.messages.at(-1);
+    expect(sentBack).toMatchObject({ role: "tool", results: [{ output: rejected?.error }] });
+  });
+
   it.each([
     ["stops without calling a tool", [submit({ role: {} }), textOnly("I couldn't finish the Report.")], defaultBudget],
     ["runs out of steps", [submit({ role: {} }), submit({ role: {} }, "call-2")], { ...defaultBudget, maxSteps: 2 }],

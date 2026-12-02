@@ -60,6 +60,8 @@ function jobIdFor(url: string): string {
     .replace(/^-|-$/g, "");
 }
 
+const indent = (text: string) => text.replace(/^/gm, "    ");
+
 const cost = (usd: number | null) => (usd === null ? "unknown cost" : `$${usd.toFixed(4)}`);
 
 // One line of progress per Trace event.
@@ -73,7 +75,7 @@ function formatEvent(event: AgentEvent): string {
     case "llm_call":
       return `${time} step ${event.step}: LLM call, ${event.inputTokens} in / ${event.outputTokens} out tokens, ${cost(event.costUsd)}`;
     case "tool_call":
-      return `${time} step ${event.step}: ${event.tool} ${event.ok ? "ok" : "failed"}`;
+      return `${time} step ${event.step}: ${event.tool} ${event.ok ? "ok" : "failed"}${event.error ? `\n${indent(event.error)}` : ""}`;
     case "verification":
       return `${time} ${event.contact}: ${event.outcome}${event.reason ? ` (${event.reason})` : ""}`;
     case "budget_hit":
