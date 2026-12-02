@@ -6,9 +6,10 @@ const searxngUrl = "http://localhost:8080";
 
 // The SearchProvider: the SearXNG instance at SEARXNG_URL, or a local one.
 export function buildSearch(env: Record<string, string | undefined>): SearchProvider {
-  return searxngSearch(env.SEARXNG_URL || searxngUrl);
+  return searxngSearch({ baseUrl: env.SEARXNG_URL ?? searxngUrl });
 }
 
+// The PageFetcher. It takes no settings yet; it is built here so every entry point gets the same one.
 export function buildPageFetcher(): PageFetcher {
   return readablePageFetcher();
 }

@@ -16,7 +16,7 @@ describe("searxngSearch", () => {
   it("asks SearXNG for JSON results and returns their title, url and snippet", async () => {
     const { fetch, urls } = fakeFetch(() => Response.json(recorded));
 
-    const hits = await searxngSearch("http://localhost:8080", fetch).search("Acme Payments engineering team", {
+    const hits = await searxngSearch({ baseUrl: "http://localhost:8080", fetch }).search("Acme Payments engineering team", {
       maxResults: 10,
     });
 
@@ -42,7 +42,7 @@ describe("searxngSearch", () => {
   it("returns at most maxResults hits", async () => {
     const { fetch } = fakeFetch(() => Response.json(recorded));
 
-    const hits = await searxngSearch("http://localhost:8080", fetch).search("Acme Payments", { maxResults: 2 });
+    const hits = await searxngSearch({ baseUrl: "http://localhost:8080", fetch }).search("Acme Payments", { maxResults: 2 });
 
     expect(hits.map((h) => h.url)).toEqual([
       "https://acmepayments.example/about",
@@ -50,10 +50,19 @@ describe("searxngSearch", () => {
     ]);
   });
 
+  it("skips a result it can't read and returns the others", async () => {
+    const [first, ...rest] = recorded.results;
+    const { fetch } = fakeFetch(() => Response.json({ ...recorded, results: [{ ...first, title: null }, ...rest] }));
+
+    const hits = await searxngSearch({ baseUrl: "http://localhost:8080", fetch }).search("Acme", { maxResults: 10 });
+
+    expect(hits.map((h) => h.url)).toEqual(["https://acmepayments.example/blog/payments-platform-team", "https://github.com/acme-payments"]);
+  });
+
   it("keeps a path in the SearXNG URL", async () => {
     const { fetch, urls } = fakeFetch(() => Response.json(recorded));
 
-    await searxngSearch("https://search.example/searxng/", fetch).search("Acme", { maxResults: 1 });
+    await searxngSearch({ baseUrl: "https://search.example/searxng/", fetch }).search("Acme", { maxResults: 1 });
 
     expect(urls[0]?.pathname).toBe("/searxng/search");
   });
@@ -72,7 +81,7 @@ describe("searxngSearch", () => {
   ])("throws an Error saying what went wrong when %s", async (_case, respond, message) => {
     const { fetch } = fakeFetch(respond);
 
-    const searching = searxngSearch("http://localhost:8080", fetch).search("Acme Payments", { maxResults: 5 });
+    const searching = searxngSearch({ baseUrl: "http://localhost:8080", fetch }).search("Acme Payments", { maxResults: 5 });
 
     await expect(searching).rejects.toThrow(/Search for "Acme Payments" failed/);
     await expect(searching).rejects.toThrow(message);

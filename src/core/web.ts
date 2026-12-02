@@ -1,4 +1,4 @@
-// Web search and fetch, shared by the agent's tools, domain discovery and the Sources.
+// Web search and fetch: for the Sources now, and for the agent's tools and domain discovery later.
 // Both throw an Error whose message says what went wrong, for the caller to turn into an Issue.
 
 export type SearchHit = { title: string; url: string; snippet: string };

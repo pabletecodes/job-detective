@@ -45,7 +45,7 @@ describe("readablePageFetcher", () => {
 
     expect(fetched.title).toBe("Equipo · Acme Payments");
     expect(fetched.text).toBe(
-      ["Lucía Romero", "Head of Payments Platform", "Javier Ortega", "Staff Engineer", "Marta Gil", "Talent Partner"].join(
+      ["Nuestro equipo", "Lucía Romero", "Head of Payments Platform", "Javier Ortega", "Staff Engineer", "Marta Gil", "Talent Partner"].join(
         "\n",
       ),
     );
@@ -67,6 +67,18 @@ describe("readablePageFetcher", () => {
     expect("Settlement is a projection we can rebuild at any time from the log.".split(" ")).toContain(
       fetched.text.slice(0, -1).split(/\s/).at(-1),
     );
+  });
+
+  it.each([
+    ["its content-type header", { "content-type": "text/html; charset=windows-1252" }, ""],
+    ["a meta tag", { "content-type": "text/html" }, '<meta charset="windows-1252">'],
+  ])("reads a page in the encoding %s names", async (_case, headers, meta) => {
+    const page = `<html><head>${meta}<title>Equipo</title></head><body><h3>Lucía Romero</h3><p>Diseño de pagos</p></body></html>`;
+    const fetcher = readablePageFetcher({ fetch: answering(() => new Response(Buffer.from(page, "latin1"), { headers })) });
+
+    const fetched = await fetcher.fetchPage("https://acmepayments.example/equipo");
+
+    expect(fetched.text).toBe("Lucía Romero\nDiseño de pagos");
   });
 
   it("returns plain text pages as they are", async () => {
