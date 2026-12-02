@@ -19,7 +19,6 @@ const submit = (reportInput: unknown, id = "call-1"): LLMReply => ({
   toolCalls: [{ id, name: "submit_report", input: reportInput }],
   inputTokens: 1000,
   outputTokens: 200,
-  costUsd: 0.01,
 });
 
 const textOnly = (text: string): LLMReply => ({
@@ -27,7 +26,6 @@ const textOnly = (text: string): LLMReply => ({
   toolCalls: [],
   inputTokens: 500,
   outputTokens: 50,
-  costUsd: 0.005,
 });
 
 function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
@@ -61,8 +59,29 @@ describe("research", () => {
       steps: 1,
       inputTokens: 1000,
       outputTokens: 200,
-      costUsd: 0.01,
+      costUsd: 0,
     });
+    expect(result.meta.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it.each([
+    // Claude Sonnet 5.5: $2 in / $10 out per million tokens, so 1000 in + 200 out is $0.002 + $0.002.
+    ["a priced model", "anthropic:claude-sonnet-5-5", 0.004],
+    ["a local model", "ollama:qwen3:8b", 0],
+    ["an unknown Anthropic model", "anthropic:claude-unreleased-9", null],
+    ["a model behind an OpenAI-compatible server", "openai-compatible:some-model", null],
+  ])("records the cost of %s in meta and the llm_call events", async (_case, model, costUsd) => {
+    const replies = [submit({ role: {} }), submit(report, "call-2")];
+    const { ctx, events } = setup([], { llm: replayLLM(replies, model) });
+
+    const result = await research(input, ctx);
+
+    const costOfSteps = (steps: number) => (costUsd === null ? null : expect.closeTo(costUsd * steps, 10));
+    expect(result.meta).toMatchObject({ model, steps: 2, inputTokens: 2000, outputTokens: 400, costUsd: costOfSteps(2) });
+    expect(events.filter((e) => e.type === "llm_call")).toEqual([
+      expect.objectContaining({ step: 1, costUsd: costOfSteps(1) }),
+      expect.objectContaining({ step: 2, costUsd: costOfSteps(1) }),
+    ]);
   });
 
   it.each([
@@ -90,6 +109,19 @@ describe("research", () => {
     });
   });
 
+  it("records why a submitted Report is invalid in its tool_call event", async () => {
+    const { ctx, events, llm } = setup([submit({ role: { title: "Engineer" } }), submit(report, "call-2")]);
+
+    await research(input, ctx);
+
+    const [rejected, accepted] = events.filter((e) => e.type === "tool_call");
+    expect(rejected).toMatchObject({ step: 1, tool: "submit_report", ok: false, error: expect.stringMatching(/company/) });
+    expect(accepted).toMatchObject({ step: 2, ok: true });
+    expect(accepted).not.toHaveProperty("error");
+    const sentBack = llm.requests[1]?.messages.at(-1);
+    expect(sentBack).toMatchObject({ role: "tool", results: [{ output: rejected?.error }] });
+  });
+
   it.each([
     ["stops without calling a tool", [submit({ role: {} }), textOnly("I couldn't finish the Report.")], defaultBudget],
     ["runs out of steps", [submit({ role: {} }), submit({ role: {} }, "call-2")], { ...defaultBudget, maxSteps: 2 }],
@@ -115,7 +147,7 @@ describe("research", () => {
     expect(events.every((e) => e.jobId === input.jobId)).toBe(true);
     expect(events).toEqual([
       expect.objectContaining({ type: "started", url: input.url, model: "fake", sources: [] }),
-      expect.objectContaining({ type: "llm_call", step: 1, inputTokens: 1000, outputTokens: 200, costUsd: 0.01 }),
+      expect.objectContaining({ type: "llm_call", step: 1, inputTokens: 1000, outputTokens: 200, costUsd: 0 }),
       expect.objectContaining({ type: "tool_call", step: 1, tool: "submit_report", ok: true }),
       expect.objectContaining({ type: "finished", status: "ok" }),
     ]);

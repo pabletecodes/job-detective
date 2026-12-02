@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type Employer, type Finding, type JobInput, type Profile, Report } from "../contract.js";
 import type { Message, ToolResult } from "../llm.js";
 import type { ResearchContext } from "../context.js";
+import { costOf } from "../pricing.js";
 import { elapsedSince, type RunState } from "../run.js";
 
 // Bump whenever the prompt changes, so Research Results can be compared across versions.
@@ -56,13 +57,14 @@ export async function draftReport(
       messages: [...messages],
       tools: [submitReportTool],
     });
-    recordUsage(reply);
+    const costUsd = costOf(ctx.llm.model, reply);
+    recordUsage({ ...reply, costUsd });
     emit({
       type: "llm_call",
       step,
       inputTokens: reply.inputTokens,
       outputTokens: reply.outputTokens,
-      costUsd: reply.costUsd,
+      costUsd,
       durationMs: elapsedSince(callStartedAt),
     });
 
@@ -75,18 +77,25 @@ export async function draftReport(
     const results: ToolResult[] = [];
     for (const call of reply.toolCalls) {
       const toolStartedAt = Date.now();
-      let output: string;
-      let ok = false;
+      let error: string | undefined;
       if (call.name === submitReportTool.name) {
         const parsed = Report.safeParse(call.input);
-        ok = parsed.success;
-        output = parsed.success ? "Report received." : `Invalid Report:\n${z.prettifyError(parsed.error)}`;
         if (parsed.success) report = parsed.data;
+        else error = `Invalid Report:\n${z.prettifyError(parsed.error)}`;
       } else {
-        output = `Unknown tool: ${call.name}`;
+        error = `Unknown tool: ${call.name}`;
       }
-      emit({ type: "tool_call", step, tool: call.name, input: call.input, ok, durationMs: elapsedSince(toolStartedAt) });
-      results.push({ toolCallId: call.id, toolName: call.name, output });
+      const ok = error === undefined;
+      emit({
+        type: "tool_call",
+        step,
+        tool: call.name,
+        input: call.input,
+        ok,
+        ...(error !== undefined && { error }),
+        durationMs: elapsedSince(toolStartedAt),
+      });
+      results.push({ toolCallId: call.id, toolName: call.name, output: error ?? "Report received." });
     }
     if (report) return report;
     messages.push({ role: "tool", results });

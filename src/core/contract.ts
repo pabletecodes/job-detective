@@ -164,6 +164,8 @@ export const AgentEvent = z.discriminatedUnion("type", [
     tool: z.string(),
     input: z.unknown(),
     ok: z.boolean(),
+    // Why the call failed, as sent back to the agent.
+    error: z.string().optional(),
     durationMs: z.number().int().nonnegative(),
   }),
   event("verification", {
