@@ -5,7 +5,10 @@
     "jobId": "acme-payments-senior-backend",
     "url": "https://jobs.ashbyhq.com/acme-payments/1234",
     "model": "anthropic:claude-sonnet-5-5",
-    "sources": ["ats", "companySite"]
+    "sources": [
+      "ats",
+      "companySite"
+    ]
   },
   {
     "type": "source_run",
@@ -22,7 +25,7 @@
     "source": "companySite",
     "findings": 0,
     "durationMs": 15000,
-    "error": "Timed out after 15s"
+    "issue": "The companySite Source timed out after 15s."
   },
   {
     "type": "llm_call",
@@ -40,9 +43,19 @@
     "jobId": "acme-payments-senior-backend",
     "step": 1,
     "tool": "webSearch",
-    "input": { "query": "Acme Payments engineering manager payments platform" },
+    "input": {
+      "query": "Acme Payments engineering manager payments platform"
+    },
     "ok": true,
     "durationMs": 1500
+  },
+  {
+    "type": "budget_hit",
+    "ts": "2026-12-02T10:01:05.000Z",
+    "jobId": "acme-payments-senior-backend",
+    "steps": 30,
+    "costUsd": 0.41,
+    "exceeded": "steps"
   },
   {
     "type": "verification",
@@ -51,14 +64,6 @@
     "contact": "Pedro Invented",
     "outcome": "dropped",
     "reason": "No Evidence contains both the name and the company."
-  },
-  {
-    "type": "budget_hit",
-    "ts": "2026-12-02T10:01:05.000Z",
-    "jobId": "acme-payments-senior-backend",
-    "limit": "steps",
-    "steps": 30,
-    "costUsd": 0.41
   },
   {
     "type": "finished",

@@ -16,6 +16,15 @@ describe("Research Result contract", () => {
     expect(ResearchResult.safeParse(fixture).success).toBe(true);
   });
 
+  it("rejects an Ok Research Result without a Report", () => {
+    expect(ResearchResult.safeParse({ ...okResult, report: null }).success).toBe(false);
+  });
+
+  it("rejects a Failed Research Result that carries a Report", () => {
+    const result = { ...failedResult, report: okResult.report };
+    expect(ResearchResult.safeParse(result).success).toBe(false);
+  });
+
   it("rejects a Contact of an unknown kind", () => {
     const [contact] = okResult.report.people;
     const result = {

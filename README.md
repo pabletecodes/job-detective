@@ -12,6 +12,8 @@ npm test           # vitest
 npm run typecheck  # tsc
 ```
 
+TypeScript runs directly with [tsx](https://tsx.is): `npx tsx <file.ts>`.
+
 - `src/core`: the engine and its contract (`src/core/contract.ts`, zod schemas for everything that goes into and comes out of a Research Run). It takes everything as parameters and never imports from the adapters.
 - `src/adapters`: everything that touches the outside world.
 - `test/fixtures`: example Research Results, Findings and Trace events that validate against the contract, for reuse in tests.

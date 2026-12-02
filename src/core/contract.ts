@@ -64,6 +64,12 @@ export const Finding = z.discriminatedUnion("kind", [
 ]);
 export type Finding = z.infer<typeof Finding>;
 
+export const Status = z.enum(["ok", "partial", "failed"]);
+export type Status = z.infer<typeof Status>;
+
+// null when the model's price is unknown; 0 for local models.
+const CostUsd = z.number().nonnegative().nullable();
+
 export const Report = z.object({
   role: z.object({
     title: z.string(),
@@ -109,27 +115,32 @@ export const Report = z.object({
 });
 export type Report = z.infer<typeof Report>;
 
-export const ResearchResult = z.object({
-  status: z.enum(["ok", "partial", "failed"]),
-  report: Report.nullable(),
-  issues: z.array(z.string()),
-  meta: z.object({
-    jobId: z.string(),
-    model: z.string(),
-    promptVersion: z.string(),
-    sources: z.array(z.string()),
-    steps: z.number().int().nonnegative(),
-    inputTokens: z.number().int().nonnegative(),
-    outputTokens: z.number().int().nonnegative(),
-    // null when the model's price is unknown; 0 for local models.
-    costUsd: z.number().nonnegative().nullable(),
-    durationMs: z.number().int().nonnegative(),
-  }),
-});
+export const ResearchResult = z
+  .object({
+    status: Status,
+    report: Report.nullable(),
+    issues: z.array(z.string()),
+    meta: z.object({
+      jobId: z.string(),
+      model: z.string(),
+      promptVersion: z.string(),
+      sources: z.array(z.string()),
+      steps: z.number().int().nonnegative(),
+      inputTokens: z.number().int().nonnegative(),
+      outputTokens: z.number().int().nonnegative(),
+      costUsd: CostUsd,
+      durationMs: z.number().int().nonnegative(),
+    }),
+  })
+  // Failed means no usable Report was produced; Ok and Partial always carry one.
+  .refine((r) => (r.status === "failed") === (r.report === null), {
+    message: "A Failed Research Result has no Report; an Ok or Partial one must have one",
+    path: ["report"],
+  });
 export type ResearchResult = z.infer<typeof ResearchResult>;
 
 const event = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) =>
-  z.object({ type: z.literal(type), ts: z.iso.datetime(), jobId: z.string(), ...shape });
+  z.object({ type: z.literal(type), ts: z.iso.datetime(), jobId: z.string().min(1), ...shape });
 
 // A Trace event. The core only emits them; entry points choose where they go.
 export const AgentEvent = z.discriminatedUnion("type", [
@@ -138,13 +149,14 @@ export const AgentEvent = z.discriminatedUnion("type", [
     source: z.string(),
     findings: z.number().int().nonnegative(),
     durationMs: z.number().int().nonnegative(),
-    error: z.string().optional(),
+    // Why the Source produced no Findings, recorded as an Issue.
+    issue: z.string().optional(),
   }),
   event("llm_call", {
     step: z.number().int().positive(),
     inputTokens: z.number().int().nonnegative(),
     outputTokens: z.number().int().nonnegative(),
-    costUsd: z.number().nonnegative().nullable(),
+    costUsd: CostUsd,
     durationMs: z.number().int().nonnegative(),
   }),
   event("tool_call", {
@@ -160,12 +172,12 @@ export const AgentEvent = z.discriminatedUnion("type", [
     reason: z.string().optional(),
   }),
   event("budget_hit", {
-    limit: z.enum(["steps", "cost"]),
+    exceeded: z.enum(["steps", "cost"]),
     steps: z.number().int().nonnegative(),
-    costUsd: z.number().nonnegative().nullable(),
+    costUsd: CostUsd,
   }),
   event("finished", {
-    status: z.enum(["ok", "partial", "failed"]),
+    status: Status,
     durationMs: z.number().int().nonnegative(),
   }),
 ]);
