@@ -37,7 +37,24 @@ type Run = {
   usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
 };
 
+type StepName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
+
 const elapsedSince = (startedAt: number) => Date.now() - startedAt;
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+function describingFailures(llm: LLMClient): LLMClient {
+  return {
+    model: llm.model,
+    async generate(request) {
+      try {
+        return await llm.generate(request);
+      } catch (error) {
+        throw new Error(`The LLM call failed: ${messageOf(error)}`, { cause: error });
+      }
+    },
+  };
+}
 
 export async function research(input: JobInput, ctx: ResearchContext): Promise<ResearchResult> {
   const startedAt = Date.now();
@@ -50,19 +67,28 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
 
   run.emit({ type: "started", url: input.url, model: ctx.llm.model, sources: sourceIds });
 
+  // Steps see an LLM that describes its own failures, whichever step calls it.
+  const stepCtx: ResearchContext = { ...ctx, llm: describingFailures(ctx.llm) };
+  let step: StepName = "findEmployer";
+  let employer: Employer | null = null;
   let report: Report | null = null;
-  const employer = findEmployer(input);
-  if (!employer) {
-    const why = input.pageText ? "from its page text" : "without page text";
-    run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
-  } else {
-    const findings = await collectFindings(employer, ctx.sources, run);
-    try {
-      report = await draftReport(input, employer, findings, ctx, run);
-    } catch (error) {
-      run.issues.push(`The LLM call failed: ${error instanceof Error ? error.message : String(error)}`);
+  // Expected failures come back as Issues; anything thrown stops the run as Failed, naming the step.
+  try {
+    employer = findEmployer(input);
+    if (!employer) {
+      const why = input.pageText ? "from its page text" : "without page text";
+      run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
+    } else {
+      step = "collectFindings";
+      const findings = await collectFindings(employer, stepCtx.sources, run);
+      step = "draftReport";
+      report = await draftReport(input, employer, findings, stepCtx, run);
+      step = "verifyContacts";
+      if (report) report = verifyContacts(report);
     }
-    if (report) report = verifyContacts(report);
+  } catch (error) {
+    report = null;
+    run.issues.push(`The Research Run stopped during ${step}. ${messageOf(error)}`);
   }
 
   const status = decideStatus(employer, report);
@@ -102,14 +128,22 @@ function findEmployer(input: JobInput): Employer | null {
   return null;
 }
 
-// The Findings from every Source in use. Timeouts and failures as Issues come with the first real Source.
+// The Findings from every Source in use. A failing Source becomes an Issue; the others carry on.
+// Timeouts come with the first real Source.
 async function collectFindings(employer: Employer, sources: Source[], run: Run): Promise<Finding[]> {
   const findings = await Promise.all(
     sources.map(async (source) => {
       const startedAt = Date.now();
-      const found = await source.run(employer, {});
-      run.emit({ type: "source_run", source: source.id, findings: found.length, durationMs: elapsedSince(startedAt) });
-      return found;
+      try {
+        const found = await source.run(employer, {});
+        run.emit({ type: "source_run", source: source.id, findings: found.length, durationMs: elapsedSince(startedAt) });
+        return found;
+      } catch (error) {
+        const issue = `The ${source.id} Source failed: ${messageOf(error)}`;
+        run.issues.push(issue);
+        run.emit({ type: "source_run", source: source.id, findings: 0, durationMs: elapsedSince(startedAt), issue });
+        return [];
+      }
     }),
   );
   return findings.flat();

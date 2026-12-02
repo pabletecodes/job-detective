@@ -3,7 +3,7 @@ import { z } from "zod";
 import findings from "../../test/fixtures/findings.json" with { type: "json" };
 import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
 import { AgentEvent, Finding, type JobInput, ResearchResult } from "./contract.js";
-import { type LLMReply, replayLLM } from "./llm.js";
+import { type LLMClient, type LLMReply, replayLLM } from "./llm.js";
 import { defaultBudget, research, type ResearchContext } from "./research.js";
 import type { Source } from "./source.js";
 
@@ -132,15 +132,40 @@ describe("research", () => {
     ]);
   });
 
-  it("is Failed with an Issue when the LLM call fails", async () => {
-    const { ctx, events } = setup([]);
+  it("is Failed with an Issue naming the step and the LLM's error when the LLM call fails", async () => {
+    const llm: LLMClient = {
+      model: "fake",
+      generate: async () => {
+        throw new Error("rate limited");
+      },
+    };
+    const { ctx, events } = setup([], { llm });
 
     const result = await research(input, ctx);
 
     expect(ResearchResult.parse(result)).toEqual(result);
     expect(result.status).toBe("failed");
-    expect(result.issues).toEqual([expect.stringMatching(/LLM call failed/)]);
+    expect(result.issues).toEqual([expect.stringMatching(/stopped during \w+.*The LLM call failed: rate limited/)]);
     expect(events.at(-1)).toMatchObject({ type: "finished", status: "failed" });
+  });
+
+  it("carries on with an Issue naming the Source when a Source fails", async () => {
+    const broken: Source = {
+      id: "companySite",
+      provides: ["company"],
+      run: async () => {
+        throw new Error("403 Forbidden");
+      },
+    };
+    const { ctx, events } = setup([submit(report)], { sources: [broken] });
+
+    const result = await research(input, ctx);
+
+    expect(result.status).toBe("ok");
+    expect(result.issues).toEqual([expect.stringMatching(/companySite.*403 Forbidden/)]);
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "source_run", source: "companySite", findings: 0, issue: result.issues[0] }),
+    );
   });
 
   it("emits a source_run event for each Source in use", async () => {
