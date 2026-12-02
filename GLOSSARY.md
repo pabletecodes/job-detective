@@ -1,0 +1,103 @@
+# Job Detective
+
+An agent that takes a **Job Posting** and researches the role, the company and the people worth contacting, producing a **Report** the job seeker uses to decide how to approach it.
+
+## Language
+
+### Input
+
+**Job Posting**:
+A single open position published by a company, identified by its URL.
+_Avoid_: Offer, job, opening, listing
+
+**Profile**:
+The job seeker's own description of what they are looking for, their experience and their red lines.
+_Avoid_: CV, user settings
+
+**Extra Context**:
+Information about a **Job Posting** that the job seeker supplies by hand because it is only visible when logged in, such as LinkedIn's "Meet the hiring team".
+_Avoid_: Notes, hints
+
+### Research
+
+**Research Run**:
+One attempt to research one **Job Posting**.
+_Avoid_: Job, task, execution
+
+**Target**:
+The company, role and team a **Job Posting** points at.
+_Avoid_: Subject, entity
+
+**Need**:
+A kind of information a **Report** requires: role, company, people or activity.
+_Avoid_: Section, category
+
+**Source**:
+A place information about a **Target** can come from, such as the company's website, its GitHub organisation or LinkedIn.
+_Avoid_: Provider, scraper, integration
+
+**Finding**:
+A single piece of information about a **Target** obtained from a **Source**: a fact, a person or an **Activity**.
+_Avoid_: Result, hit, datum
+
+**Evidence**:
+The page that backs a **Finding** or a claim in a **Report**.
+_Avoid_: Citation, reference, proof
+
+**Activity**:
+Something a person or company published, such as a talk, post or project.
+_Avoid_: Content, posts
+
+**Budget**:
+The most steps and money a single **Research Run** may spend.
+_Avoid_: Limit, quota
+
+### Output
+
+**Report**:
+What a **Research Run** learned about a **Job Posting**: the role, the company, the **Contacts** and the **Outreach**.
+_Avoid_: Summary, dossier, brief
+
+**Research Result**:
+The outcome of a **Research Run**: its **Status**, its **Report** if one was produced, and its **Issues**.
+_Avoid_: Response, output
+
+**Issue**:
+Something that went wrong during a **Research Run** without stopping it, such as a blocked **Source**. Not a GitHub issue in this repo's tracker.
+_Avoid_: Error, warning
+
+**Status**:
+How complete a **Research Result** is: **Ok**, **Partial** or **Failed**.
+
+**Ok**:
+A **Status** meaning the **Report** is complete.
+
+**Partial**:
+A **Status** meaning there is a usable **Report**, but something is missing from it.
+_Avoid_: Incomplete, degraded
+
+**Failed**:
+A **Status** meaning no usable **Report** was produced.
+_Avoid_: Error
+
+**Contact**:
+A real person at the **Target** worth reaching out to, such as the hiring manager, a team lead, a team member or the recruiter.
+_Avoid_: Lead, candidate, people, person
+
+**Verified**:
+Said of a **Contact** whose link to the company is confirmed by a trusted source. The opposite is **Unverified**.
+_Avoid_: Confirmed, validated
+
+**Hook**:
+A piece of a **Contact**'s **Activity** that can be used to open a conversation.
+_Avoid_: Icebreaker, angle
+
+**Outreach**:
+The proposed way in: which **Contact** to write to first, from what angle, and a draft message.
+_Avoid_: Pitch, approach, cold message
+
+### Observability
+
+**Trace**:
+The step-by-step record of what a **Research Run** did.
+_Avoid_: Log, history
