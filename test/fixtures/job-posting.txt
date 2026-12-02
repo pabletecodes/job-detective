@@ -1,0 +1,14 @@
+Senior Backend Engineer at Acme Payments
+Madrid, Spain · Hybrid · €65,000–€80,000
+
+About the role
+You'll join the Payments Platform team, which owns the services that move money between merchants and banks.
+
+What you'll need
+- 5+ years building backend services
+- TypeScript or Go
+- PostgreSQL
+
+Nice to have
+- Payments or fintech experience
+- Kafka

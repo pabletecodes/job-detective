@@ -1,7 +1,7 @@
 {
   "status": "failed",
   "report": null,
-  "issues": ["The Target could not be identified: the Job Posting could not be fetched and no page text was given."],
+  "issues": ["Couldn't tell which company the Job Posting is for without page text."],
   "meta": {
     "jobId": "unknown-posting",
     "model": "openai-compatible:some-model",

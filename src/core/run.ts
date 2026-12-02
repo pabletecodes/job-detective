@@ -1,0 +1,43 @@
+import type { AgentEvent, JobInput } from "./contract.js";
+import type { ResearchContext } from "./context.js";
+import type { LLMReply } from "./llm.js";
+
+// Distributes over the union so each event keeps its own fields.
+export type EventBody<E = AgentEvent> = E extends AgentEvent ? Omit<E, "ts" | "jobId"> : never;
+
+// What a Research Run accumulates as it goes: its Trace, its Issues and what it spent.
+export type RunState = {
+  emit: (event: EventBody) => void;
+  issues: string[];
+  usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
+  countStep: () => number;
+  recordUsage: (reply: Pick<LLMReply, "inputTokens" | "outputTokens" | "costUsd">) => void;
+};
+
+export function startRun(input: JobInput, ctx: ResearchContext): RunState {
+  const run: RunState = {
+    // Recording the Trace must never stop the run; a failure becomes one Issue.
+    emit: (event) => {
+      try {
+        ctx.onEvent({ ...event, ts: new Date().toISOString(), jobId: input.jobId } as AgentEvent);
+      } catch (error) {
+        const issue = `Couldn't record the Trace: ${messageOf(error)}`;
+        if (!run.issues.includes(issue)) run.issues.push(issue);
+      }
+    },
+    issues: [],
+    usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
+    countStep: () => ++run.usage.steps,
+    recordUsage: (reply) => {
+      const { usage } = run;
+      usage.inputTokens += reply.inputTokens;
+      usage.outputTokens += reply.outputTokens;
+      usage.costUsd = usage.costUsd === null || reply.costUsd === null ? null : usage.costUsd + reply.costUsd;
+    },
+  };
+  return run;
+}
+
+export const elapsedSince = (startedAt: number) => Date.now() - startedAt;
+
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

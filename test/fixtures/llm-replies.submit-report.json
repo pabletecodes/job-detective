@@ -1,0 +1,113 @@
+[
+  {
+    "toolCalls": [
+      {
+        "id": "call-1",
+        "name": "submit_report",
+        "input": {
+          "role": {
+            "title": "Senior Backend Engineer",
+            "team": "Payments Platform",
+            "location": "Madrid, Spain",
+            "workMode": "hybrid",
+            "salary": "€65,000–€80,000",
+            "summary": "Owns the services that move money between merchants and banks, on a team of six.",
+            "mustHaves": [
+              "5+ years building backend services",
+              "TypeScript or Go",
+              "PostgreSQL"
+            ],
+            "niceToHaves": [
+              "Payments or fintech experience",
+              "Kafka"
+            ],
+            "redFlags": []
+          },
+          "company": {
+            "name": "Acme Payments",
+            "website": "https://acme-payments.example",
+            "what": "Payment infrastructure for European marketplaces.",
+            "stage": "Series B",
+            "size": 120,
+            "stack": [
+              "TypeScript",
+              "Go",
+              "PostgreSQL",
+              "Kafka"
+            ],
+            "news": [
+              {
+                "text": "Raised a €30M Series B in March 2026.",
+                "sourceUrl": "https://acme-payments.example/blog/series-b"
+              }
+            ],
+            "sources": [
+              "https://acme-payments.example/about",
+              "https://acme-payments.example/blog/series-b"
+            ]
+          },
+          "people": [
+            {
+              "name": "Lucía Romero",
+              "role": "Engineering Manager, Payments Platform",
+              "kind": "hiring_manager",
+              "whyRelevant": "Manages the team the role joins and is named on the team page.",
+              "profiles": [
+                {
+                  "network": "linkedin",
+                  "url": "https://www.linkedin.com/in/lucia-romero-example"
+                }
+              ],
+              "evidence": [
+                {
+                  "source": "companySite",
+                  "url": "https://acme-payments.example/team",
+                  "snippet": "Lucía Romero — Engineering Manager, Payments Platform",
+                  "fetched": true
+                }
+              ],
+              "confidence": "high",
+              "hook": "Her talk on idempotent payment APIs at a Madrid meetup in 2026.",
+              "verification": "verified"
+            },
+            {
+              "name": "Daniel Ortiz",
+              "role": "Technical Recruiter",
+              "kind": "recruiter",
+              "whyRelevant": "Recruiter listed for engineering roles.",
+              "profiles": [],
+              "evidence": [
+                {
+                  "source": "webSearch",
+                  "url": "https://www.linkedin.com/in/daniel-ortiz-example",
+                  "snippet": "Daniel Ortiz – Technical Recruiter – Acme Payments",
+                  "fetched": false
+                }
+              ],
+              "confidence": "medium",
+              "verification": "unverified"
+            }
+          ],
+          "outreach": {
+            "firstContact": "Lucía Romero",
+            "angle": "Shared interest in idempotent payment APIs, and experience running them at scale.",
+            "draftMessage": "Hola Lucía, vi tu charla sobre APIs de pago idempotentes y me encantó. Llevo cinco años construyendo servicios de pagos en TypeScript. He visto la vacante de Senior Backend Engineer en tu equipo. ¿Te parece si hablamos 15 minutos esta semana?"
+          },
+          "links": [
+            {
+              "label": "Job Posting",
+              "url": "https://jobs.ashbyhq.com/acme-payments/1234"
+            },
+            {
+              "label": "Team page",
+              "url": "https://acme-payments.example/team"
+            }
+          ]
+        }
+      }
+    ],
+    "inputTokens": 6200,
+    "outputTokens": 1800,
+    "costUsd": 0.046
+  }
+]
