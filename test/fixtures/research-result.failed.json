@@ -1,0 +1,16 @@
+{
+  "status": "failed",
+  "report": null,
+  "issues": ["The Target could not be identified: the Job Posting could not be fetched and no page text was given."],
+  "meta": {
+    "jobId": "unknown-posting",
+    "model": "openai-compatible:some-model",
+    "promptVersion": "1",
+    "sources": ["ats", "companySite"],
+    "steps": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "costUsd": null,
+    "durationMs": 1800
+  }
+}

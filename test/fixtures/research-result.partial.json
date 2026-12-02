@@ -1,0 +1,42 @@
+{
+  "status": "partial",
+  "report": {
+    "role": {
+      "title": "Frontend Developer",
+      "location": "Remote (Europe)",
+      "workMode": "remote",
+      "summary": "Builds the customer dashboard in React for a small product team.",
+      "mustHaves": ["3+ years with React", "TypeScript"],
+      "niceToHaves": ["Data visualisation"],
+      "redFlags": ["Unpaid take-home exercise mentioned in the posting"]
+    },
+    "company": {
+      "name": "Northwind Analytics",
+      "what": "Analytics dashboards for logistics companies.",
+      "stack": ["React", "TypeScript"],
+      "news": [],
+      "sources": ["https://boards.greenhouse.io/northwind/jobs/5678"]
+    },
+    "people": [],
+    "outreach": {
+      "angle": "Experience building data-heavy React dashboards.",
+      "draftMessage": "Hi, I saw the Frontend Developer opening at Northwind Analytics. I have built logistics dashboards in React and TypeScript for four years. Would you be open to a short chat?"
+    },
+    "links": [{ "label": "Job Posting", "url": "https://boards.greenhouse.io/northwind/jobs/5678" }]
+  },
+  "issues": [
+    "The company's website could not be found, so the companySite Source was skipped.",
+    "The Budget ran out after 30 steps before any Contact could be found."
+  ],
+  "meta": {
+    "jobId": "northwind-frontend",
+    "model": "ollama:qwen3:14b",
+    "promptVersion": "1",
+    "sources": ["ats", "companySite"],
+    "steps": 30,
+    "inputTokens": 91000,
+    "outputTokens": 5200,
+    "costUsd": 0,
+    "durationMs": 312000
+  }
+}

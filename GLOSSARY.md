@@ -37,7 +37,7 @@ A place information about a **Target** can come from, such as the company's webs
 _Avoid_: Provider, scraper, integration
 
 **Finding**:
-A single piece of information about a **Target** obtained from a **Source**: a fact, a person or an **Activity**.
+A single piece of information about a **Target** obtained from a **Source**: a fact, a person, an **Activity** or the text of a page.
 _Avoid_: Result, hit, datum
 
 **Evidence**:
