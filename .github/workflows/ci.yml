@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # The oldest Node that package.json "engines" allows.
+          node-version: 22
+          cache: npm
+      # Fails if package-lock.json is out of step with package.json.
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
