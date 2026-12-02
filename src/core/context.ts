@@ -1,6 +1,7 @@
 import type { AgentEvent, Profile } from "./contract.js";
 import type { LLMClient } from "./llm.js";
 import type { Source } from "./source.js";
+import type { PageFetcher, SearchProvider } from "./web.js";
 
 // Only maxSteps is enforced so far; the cost limit and Partial on running out come with the Budget ticket.
 export type Budget = { maxSteps: number; maxCostUsd: number };
@@ -12,6 +13,8 @@ export type ResearchContext = {
   profile: Profile;
   llm: LLMClient;
   sources: Source[];
+  search: SearchProvider;
+  fetcher: PageFetcher;
   budget: Budget;
   onEvent: (event: AgentEvent) => void;
 };

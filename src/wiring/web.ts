@@ -1,0 +1,14 @@
+import { readablePageFetcher } from "../adapters/readable-page.js";
+import { searxngSearch } from "../adapters/searxng.js";
+import type { PageFetcher, SearchProvider } from "../core/web.js";
+
+const searxngUrl = "http://localhost:8080";
+
+// The SearchProvider: the SearXNG instance at SEARXNG_URL, or a local one.
+export function buildSearch(env: Record<string, string | undefined>): SearchProvider {
+  return searxngSearch(env.SEARXNG_URL || searxngUrl);
+}
+
+export function buildPageFetcher(): PageFetcher {
+  return readablePageFetcher();
+}

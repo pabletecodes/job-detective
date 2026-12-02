@@ -1,7 +1,8 @@
 import type { Employer, Finding, Need } from "./contract.js";
+import type { PageFetcher, SearchProvider } from "./web.js";
 
-// What a Source may use from the outside world. Empty until the first Source needs something.
-export type SourceDeps = Record<string, never>;
+// What a Source may use from the outside world.
+export type SourceDeps = { search: SearchProvider; fetcher: PageFetcher };
 
 // Adding a Source means adding one module and registering it (ADR-0001).
 export interface Source {

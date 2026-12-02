@@ -36,6 +36,12 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
       profile: "Backend engineer, 6 years in payments.",
       llm: aiSdkLLM("anthropic:claude-sonnet-5-5", model),
       sources: [],
+      search: { search: async () => [] },
+      fetcher: {
+        fetchPage: async (url) => {
+          throw new Error(`No fetch in this test: ${url}`);
+        },
+      },
       budget: defaultBudget,
       onEvent: () => {},
     },
