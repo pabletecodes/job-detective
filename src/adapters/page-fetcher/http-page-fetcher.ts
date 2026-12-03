@@ -19,11 +19,11 @@ export function httpPageFetcher({
   fetch = globalThis.fetch,
 }: { fetch?: typeof globalThis.fetch } = {}): PageFetcher {
   return {
-    async fetchPage(url) {
+    async fetchPage(url, { signal } = {}) {
       const fail = (why: string) => new Error(`Fetching ${url} failed: ${why}`);
 
       const headers = { "user-agent": userAgent, accept: "text/html, text/plain;q=0.9" };
-      const response = await fetchOrFail(fetch, url, { headers }, fail);
+      const response = await fetchOrFail(fetch, url, { headers, signal }, fail);
       if ([401, 403, 429].includes(response.status)) throw fail(`blocked (${statusOf(response)})`);
       if (!response.ok) throw fail(`the site answered ${statusOf(response)}`);
 

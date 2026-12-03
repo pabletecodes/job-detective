@@ -21,6 +21,7 @@ const Job = z.object({
   location: z.string().nullish(),
   secondaryLocations: z.array(z.object({ location: z.string() })).nullish(),
   workplaceType: z.string().nullish(),
+  shouldDisplayCompensationOnJobPostings: z.boolean().nullish(),
   descriptionPlain: z.string().nullish(),
   compensation: z
     .object({
@@ -33,12 +34,10 @@ export type AshbyJob = z.infer<typeof Job>;
 
 const JobBoard = z.object({ jobs: z.array(Job) });
 
-const OrganizationAnswer = z.object({
-  data: z.object({
-    organization: z.object({ name: z.string().min(1), publicWebsite: z.string().nullish() }).nullable(),
-  }),
-});
-export type AshbyOrganization = { name: string; publicWebsite?: string | null };
+const Organization = z.object({ name: z.string().min(1), publicWebsite: z.string().nullish() });
+export type AshbyOrganization = z.infer<typeof Organization>;
+
+const OrganizationAnswer = z.object({ data: z.object({ organization: Organization.nullable() }) });
 
 // The job board page asks this to show the company's name and homepage link; the posting API has neither.
 const organizationQuery = `query ApiOrganizationFromHostedJobsPageName($organizationHostedJobsPageName: String!, $searchContext: OrganizationSearchContext) {

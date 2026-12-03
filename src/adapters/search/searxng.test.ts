@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import recorded from "../../../test/fixtures/web/searxng.acme-payments.json" with { type: "json" };
 import { searxngSearch } from "./searxng.js";
+import { fetchUntilAborted } from "../../../test/fakes/fetch-until-aborted.js";
 
 // A fetch that answers every request with the given response and remembers the URLs it was asked for.
 function fakeFetch(respond: () => Response | Promise<Response>) {
@@ -13,6 +14,18 @@ function fakeFetch(respond: () => Response | Promise<Response>) {
 }
 
 describe("searxngSearch", () => {
+  it("stops the search, saying so, when the signal it is given aborts", async () => {
+    const controller = new AbortController();
+
+    const hits = searxngSearch({ baseUrl: "http://localhost:8080", fetch: fetchUntilAborted }).search("Acme Payments", {
+      maxResults: 5,
+      signal: controller.signal,
+    });
+    controller.abort(new Error("The companySite Source ran out of time"));
+
+    await expect(hits).rejects.toThrow(/Search for "Acme Payments" failed: .*it was aborted/);
+  });
+
   it("asks SearXNG for JSON results and returns their title, url and snippet", async () => {
     const { fetch, urls } = fakeFetch(() => Response.json(recorded));
 

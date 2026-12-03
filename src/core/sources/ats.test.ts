@@ -111,12 +111,24 @@ describe("the ats Source", () => {
     expect(issues).toEqual([expect.stringMatching(/company.*403 Forbidden/)]);
   });
 
-  it("returns no Findings, with an Issue, for a Job Posting on no supported ATS", async () => {
+  it("returns nothing, and asks nothing, for a Job Posting on no supported ATS", async () => {
+    const http = recordedAshby();
     const url = "https://acmepayments.example/careers/senior-backend-engineer";
 
-    const { findings, issues } = await atsSource.run({ company: "Acme Payments" }, url, deps(recordedAshby()));
+    const result = await atsSource.run({ company: "Acme Payments" }, url, deps(http));
 
-    expect(findings).toEqual([]);
-    expect(issues).toEqual([`The ats Source found nothing: ${url} is not on an ATS it supports (Ashby).`]);
+    expect(result).toEqual({ findings: [], issues: [] });
+    expect(http.signals).toEqual([]);
+  });
+
+  it("leaves out the salary when Ashby says the posting doesn't show it", async () => {
+    const hidden = {
+      jobs: ashbyBoard.jobs.map((job) => ({ ...job, shouldDisplayCompensationOnJobPostings: false })),
+    };
+    const http = recordedAshby({ getJson: async () => hidden });
+
+    const { findings } = await atsSource.run(n8n, productEngineer, deps(http));
+
+    expect(facts(findings)).not.toHaveProperty("role.salary");
   });
 });

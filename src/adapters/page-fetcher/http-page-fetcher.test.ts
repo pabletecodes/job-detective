@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { httpPageFetcher } from "./http-page-fetcher.js";
+import { fetchUntilAborted } from "../../../test/fakes/fetch-until-aborted.js";
 
 const fixtures = resolve(import.meta.dirname, "../../../test/fixtures/web");
 const recorded = (file: string) => readFile(resolve(fixtures, file), "utf8");
@@ -16,6 +17,17 @@ const answering =
     respond();
 
 describe("httpPageFetcher", () => {
+  it("stops fetching, saying so, when the signal it is given aborts", async () => {
+    const controller = new AbortController();
+
+    const page = httpPageFetcher({ fetch: fetchUntilAborted }).fetchPage("https://acmepayments.example/about", {
+      signal: controller.signal,
+    });
+    controller.abort(new Error("The companySite Source ran out of time"));
+
+    await expect(page).rejects.toThrow(/acmepayments\.example\/about.*it was aborted/);
+  });
+
   it("returns a page's main content as readable text, without its scripts, navigation or footer", async () => {
     const page = await recorded("acme-blog-post.html");
     const fetcher = httpPageFetcher({ fetch: answering(() => html(page)) });
