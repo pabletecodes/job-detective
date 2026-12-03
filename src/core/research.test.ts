@@ -144,9 +144,19 @@ describe("research", () => {
   });
 
   it.each([
-    ["stops without calling a tool", [submit({ role: {} }), textOnly("I couldn't finish the Report.")], defaultBudget],
-    ["runs out of steps", [submit({ role: {} }), submit({ role: {} }, "call-2")], { ...defaultBudget, maxSteps: 2 }],
-  ])("is Failed when the agent %s without a valid Report", async (_case, replies, budget) => {
+    [
+      "stops without calling a tool",
+      [submit({ role: {} }), textOnly("I couldn't finish the Report.")],
+      defaultBudget,
+      /stopped without submitting a valid Report/,
+    ],
+    [
+      "runs out of steps",
+      [submit({ role: {} }), submit({ role: {} }, "call-2")],
+      { ...defaultBudget, maxSteps: 2 },
+      /Budget ran out \(all 2 Steps were used\) before the agent submitted a valid Report/,
+    ],
+  ])("is Failed when the agent %s without a valid Report", async (_case, replies, budget, issue) => {
     const { ctx } = setup(replies, { budget });
 
     const result = await research(input, ctx);
@@ -154,7 +164,7 @@ describe("research", () => {
     expect(ResearchResult.parse(result)).toEqual(result);
     expect(result.status).toBe("failed");
     expect(result.report).toBeNull();
-    expect(result.issues).toEqual([expect.stringMatching(/report/i)]);
+    expect(result.issues).toEqual([expect.stringMatching(issue)]);
     expect(result.meta.steps).toBe(2);
   });
 

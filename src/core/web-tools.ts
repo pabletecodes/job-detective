@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { ToolSpec } from "../llm.js";
-import type { Seen } from "../run.js";
-import type { PageFetcher, SearchProvider } from "../web.js";
+import type { ToolSpec } from "./llm.js";
+import type { Seen } from "./run.js";
+import type { PageFetcher, SearchProvider } from "./web.js";
 
 // A tool the agent researches with. `run` throws an Error whose message goes back to the agent.
 export type WebTool = ToolSpec & { run(input: unknown): Promise<string> };

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { type Employer, type Finding, type JobInput, type Profile, Report } from "../contract.js";
-import type { Budget, BudgetLimit, ResearchContext } from "../context.js";
+import { type BudgetLimit, type Employer, type Finding, type JobInput, type Profile, Report } from "../contract.js";
+import type { Budget, ResearchContext } from "../context.js";
 import type { Message, ToolResult, ToolSpec } from "../llm.js";
 import { costOf } from "../pricing.js";
 import { elapsedSince, messageOf, type RunState } from "../run.js";
-import { webTools } from "./web-tools.js";
+import { webTools } from "../web-tools.js";
 
 // Bump whenever the prompt changes, so Research Results can be compared across versions.
 export const PROMPT_VERSION = "2";
@@ -44,7 +44,7 @@ const submitReportTool = {
   inputSchema: z.toJSONSchema(Report, { io: "input" }) as Record<string, unknown>,
 };
 
-const handInNow =
+const lastStepNotice =
   "Your Budget has run out: this is your last Step. Call submit_report now with the Report as it stands, leaving empty what you couldn't find.";
 
 // Which limit of the Budget the Step about to run reaches, if any; that Step is the last one.
@@ -83,7 +83,7 @@ export async function draftReport(
     const callStartedAt = Date.now();
     const reply = await ctx.llm.generate({
       system: systemPrompt(ctx.profile),
-      messages: limit ? [...messages, { role: "user", text: handInNow }] : [...messages],
+      messages: limit ? [...messages, { role: "user", text: lastStepNotice }] : [...messages],
       tools: [...toolSpecs(offered), submitReportTool],
     });
     const costUsd = costOf(ctx.llm.model, reply);
