@@ -6,17 +6,15 @@ import type { FetchedPage, SearchHit } from "./web.js";
 // Distributes over the union so each event keeps its own fields.
 export type EventBody<E = AgentEvent> = E extends AgentEvent ? Omit<E, "ts" | "jobId"> : never;
 
-// What the agent read while drafting the Report, for Verify Contacts to check the Contacts against.
-export type Seen = { pages: FetchedPage[]; searchHits: SearchHit[] };
-
 // What a Research Run accumulates as it goes: its Trace, its Issues, what it spent, whether its Budget ran out
-// and what the agent read.
+// and what the agent's web tools returned, for Verify Contacts to check the Contacts against.
 export type RunState = {
   emit: (event: EventBody) => void;
   issues: string[];
   usage: { steps: number; inputTokens: number; outputTokens: number; costUsd: number | null };
   budgetRanOut: boolean;
-  seen: Seen;
+  fetchedPages: FetchedPage[];
+  searchHits: SearchHit[];
   countStep: () => number;
   recordUsage: (call: Pick<LLMReply, "inputTokens" | "outputTokens"> & { costUsd: number | null }) => void;
 };
@@ -35,7 +33,8 @@ export function startRun(input: JobInput, ctx: ResearchContext): RunState {
     issues: [],
     usage: { steps: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 },
     budgetRanOut: false,
-    seen: { pages: [], searchHits: [] },
+    fetchedPages: [],
+    searchHits: [],
     countStep: () => ++run.usage.steps,
     recordUsage: (call) => {
       const { usage } = run;

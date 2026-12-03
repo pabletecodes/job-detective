@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ToolSpec } from "./llm.js";
-import type { Seen } from "./run.js";
+import type { RunState } from "./run.js";
 import type { PageFetcher, SearchProvider } from "./web.js";
 
 // A tool the agent researches with. `run` throws an Error whose message goes back to the agent.
@@ -26,8 +26,11 @@ function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 // webSearch and webFetch, backed by the Research Run's search provider and page fetcher.
-// Every hit and page they return is kept in `seen`.
-export function webTools(deps: { search: SearchProvider; fetcher: PageFetcher }, seen: Seen): WebTool[] {
+// Every hit and page they return is kept on the run.
+export function webTools(
+  deps: { search: SearchProvider; fetcher: PageFetcher },
+  run: Pick<RunState, "fetchedPages" | "searchHits">,
+): WebTool[] {
   return [
     {
       ...toolSpec(
@@ -38,7 +41,7 @@ export function webTools(deps: { search: SearchProvider; fetcher: PageFetcher },
       async run(input) {
         const { query, maxResults } = parseInput(WebSearchInput, input);
         const hits = await deps.search.search(query, { maxResults });
-        seen.searchHits.push(...hits);
+        run.searchHits.push(...hits);
         if (hits.length === 0) return `No results for "${query}".`;
         return hits.map((hit) => `${hit.title}\n${hit.url}\n${hit.snippet}`).join("\n\n");
       },
@@ -48,7 +51,7 @@ export function webTools(deps: { search: SearchProvider; fetcher: PageFetcher },
       async run(input) {
         const { url } = parseInput(WebFetchInput, input);
         const page = await deps.fetcher.fetchPage(url);
-        seen.pages.push(page);
+        run.fetchedPages.push(page);
         const header = [`URL: ${page.url}`, `Title: ${page.title ?? "(none)"}`];
         if (page.truncated) header.push("The text was truncated; the rest of the page is not shown.");
         return `${header.join("\n")}\n\n${page.text}`;

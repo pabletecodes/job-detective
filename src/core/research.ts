@@ -65,7 +65,7 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
       const deps = { search: ctx.search, fetcher: ctx.fetcher };
       const findings = await inTask("collectFindings", () => collectFindings(identified, ctx.sources, deps, run));
       const drafted = await inTask("draftReport", () => draftReport(input, identified, findings, taskCtx, run));
-      report = drafted && (await inTask("verifyContacts", () => verifyContacts(drafted, run.seen)));
+      report = drafted && (await inTask("verifyContacts", () => verifyContacts(drafted, run)));
     }
   } catch (error) {
     report = null;

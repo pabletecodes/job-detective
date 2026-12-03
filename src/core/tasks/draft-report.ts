@@ -72,7 +72,7 @@ export async function draftReport(
 ): Promise<Report | null> {
   const { emit, issues, usage, countStep, recordUsage } = run;
   const messages: Message[] = [{ role: "user", text: researchRequest(input, employer, findings) }];
-  const researchTools = webTools(ctx, run.seen);
+  const researchTools = webTools(ctx, run);
   let report: Report | null = null;
   let limit: BudgetLimit | null = null;
 
