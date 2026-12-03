@@ -73,8 +73,8 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
     run.issues.push(`The Research Run stopped${where}. ${messageOf(error)}`);
   }
 
-  const { status, issues: shortfalls } = decideStatus(employer, report, run.budgetRanOut);
-  run.issues.push(...shortfalls);
+  const { status, issues } = decideStatus(employer, report, run.budgetRanOut);
+  run.issues.push(...issues);
   const durationMs = elapsedSince(startedAt);
   run.emit({ type: "finished", status, durationMs });
 

@@ -19,10 +19,10 @@ export function decideStatus(
   budgetRanOut: boolean,
 ): { status: Status; issues: string[] } {
   if (!employer || !report) return { status: "failed", issues: [] };
-  const shortfalls = sections.filter(([, present]) => !present(report)).map(([missing]) => missing);
+  const issues = sections.filter(([, present]) => !present(report)).map(([missing]) => missing);
   // With no Contacts at all, saying none is Verified adds nothing.
   if (report.people.length > 0 && !report.people.some((contact) => contact.verification === "verified")) {
-    shortfalls.push("No Contact could be Verified.");
+    issues.push("No Contact could be Verified.");
   }
-  return { status: budgetRanOut || shortfalls.length > 0 ? "partial" : "ok", issues: shortfalls };
+  return { status: budgetRanOut || issues.length > 0 ? "partial" : "ok", issues };
 }
