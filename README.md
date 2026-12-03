@@ -1,6 +1,6 @@
 # job-detective
 
-Researches a Job Posting into a Report: the role, the company, the people worth contacting and how to reach them. See [`GLOSSARY.md`](GLOSSARY.md) for the vocabulary and [`docs/adr/`](docs/adr) for the decisions behind it.
+Researches a Job Posting into a Report: the role, the company, the people worth contacting and how to reach them. See [`GLOSSARY.md`](GLOSSARY.md) for the vocabulary, [`docs/adr/`](docs/adr) for the decisions behind it and [`CODING_STANDARDS.md`](CODING_STANDARDS.md) for how code is written.
 
 ## Development
 
