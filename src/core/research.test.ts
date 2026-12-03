@@ -20,7 +20,12 @@ const noFetch: PageFetcher = {
   },
 };
 
-const report = okResult.report;
+// The Contacts the agent submits by default: Lucía Romero, named on the team page the default Source reads.
+const report = { ...okResult.report, people: okResult.report.people.slice(0, 1) };
+
+const teamPage = Finding.parse(findings.find((f) => f.kind === "page"));
+
+const teamSite: Source = { id: "companySite", provides: ["people"], run: async () => [teamPage] };
 
 const input: JobInput = {
   jobId: "acme-payments-senior-backend",
@@ -53,7 +58,7 @@ function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
   const ctx: ResearchContext = {
     profile: "Backend engineer, 6 years in payments. No relocation outside Spain.",
     llm,
-    sources: [],
+    sources: [teamSite],
     search: noSearch,
     fetcher: noFetch,
     budget: defaultBudget,
@@ -76,7 +81,7 @@ describe("research", () => {
     expect(result.meta).toMatchObject({
       jobId: input.jobId,
       model: "fake",
-      sources: [],
+      sources: ["companySite"],
       steps: 1,
       inputTokens: 1000,
       outputTokens: 200,
@@ -168,18 +173,20 @@ describe("research", () => {
     expect(result.meta.steps).toBe(2);
   });
 
-  it("emits started, llm_call, tool_call and finished events for the Job Posting", async () => {
+  it("emits started, source_run, llm_call, tool_call, verification and finished events for the Job Posting", async () => {
     const { ctx, events } = setup([submit(report)]);
 
     await research(input, ctx);
 
     expect(z.array(AgentEvent).parse(events)).toEqual(events);
-    expect(events.map((e) => e.type)).toEqual(["started", "llm_call", "tool_call", "finished"]);
+    expect(events.map((e) => e.type)).toEqual(["started", "source_run", "llm_call", "tool_call", "verification", "finished"]);
     expect(events.every((e) => e.jobId === input.jobId)).toBe(true);
     expect(events).toEqual([
-      expect.objectContaining({ type: "started", url: input.url, model: "fake", sources: [] }),
+      expect.objectContaining({ type: "started", url: input.url, model: "fake", sources: ["companySite"] }),
+      expect.objectContaining({ type: "source_run", source: "companySite", findings: 1 }),
       expect.objectContaining({ type: "llm_call", step: 1, inputTokens: 1000, outputTokens: 200, costUsd: 0 }),
       expect.objectContaining({ type: "tool_call", step: 1, tool: "submit_report", ok: true }),
+      expect.objectContaining({ type: "verification", contact: "Lucía Romero", outcome: "verified" }),
       expect.objectContaining({ type: "finished", status: "ok" }),
     ]);
   });
@@ -213,9 +220,7 @@ describe("research", () => {
   });
 
   it("still returns a Research Result when recording a Trace event fails", async () => {
-    const source: Source = { id: "companySite", provides: ["company"], run: async () => [] };
     const { ctx } = setup([submit(report)], {
-      sources: [source],
       onEvent: () => {
         throw new Error("disk full");
       },
@@ -229,20 +234,20 @@ describe("research", () => {
 
   it("carries on with an Issue naming the Source when a Source fails", async () => {
     const broken: Source = {
-      id: "companySite",
-      provides: ["company"],
+      id: "ats",
+      provides: ["role"],
       run: async () => {
         throw new Error("403 Forbidden");
       },
     };
-    const { ctx, events } = setup([submit(report)], { sources: [broken] });
+    const { ctx, events } = setup([submit(report)], { sources: [broken, teamSite] });
 
     const result = await research(input, ctx);
 
     expect(result.status).toBe("ok");
-    expect(result.issues).toEqual([expect.stringMatching(/companySite.*403 Forbidden/)]);
+    expect(result.issues).toEqual([expect.stringMatching(/ats.*403 Forbidden/)]);
     expect(events).toContainEqual(
-      expect.objectContaining({ type: "source_run", source: "companySite", findings: 0, issue: result.issues[0] }),
+      expect.objectContaining({ type: "source_run", source: "ats", findings: 0, issue: result.issues[0] }),
     );
   });
 
@@ -414,6 +419,164 @@ describe("research", () => {
       expect(events.filter((e) => e.type === "budget_hit")).toEqual([
         expect.objectContaining({ exceeded: "steps", steps: 3, costUsd: null }),
       ]);
+    });
+  });
+
+  describe("Verify Contacts", () => {
+    const [lucia, daniel] = okResult.report.people;
+    const withPeople = (people: unknown[]) => ({ ...report, people });
+    const pageSource = (text: string): Source => ({
+      id: "companySite",
+      provides: ["people"],
+      run: async () => [
+        Finding.parse({
+          kind: "page",
+          need: "people",
+          text,
+          evidence: { source: "companySite", url: "https://acme-payments.example/team", fetched: true },
+        }),
+      ],
+    });
+    const verificationEvents = (events: AgentEvent[]) => events.filter((e) => e.type === "verification");
+
+    it("Verifies a Contact named on a page Finding together with the company", async () => {
+      const contact = { ...lucia, verification: undefined };
+      const source = pageSource("Acme Payments — our team. Lucía Romero, Engineering Manager, Payments Platform.");
+      const { ctx, events } = setup([submit(withPeople([contact]))], { sources: [source] });
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.people).toEqual([{ ...lucia, verification: "verified" }]);
+      expect(verificationEvents(events)).toEqual([
+        expect.objectContaining({ contact: "Lucía Romero", outcome: "verified" }),
+      ]);
+    });
+
+    it("Verifies a Contact named on a page the agent fetched together with the company, whatever the case, accents or spacing", async () => {
+      const teamPage = "https://acme-payments.example/team";
+      const fetcher: PageFetcher = {
+        fetchPage: async (url) => ({ url, title: "ACME PAYMENTS", text: "Meet LUCIA   romero, our EM.", truncated: false }),
+      };
+      const contact = { ...lucia, verification: undefined };
+      const replies = [callTool("web_fetch", { url: teamPage }, "call-1"), submit(withPeople([contact]), "call-2")];
+      const { ctx } = setup(replies, { sources: [], fetcher });
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.people).toEqual([{ ...lucia, verification: "verified" }]);
+    });
+
+    it("marks a Contact Unverified when only search snippets name them together with the company", async () => {
+      const search: SearchProvider = {
+        search: async () => [
+          { title: "Daniel Ortiz", url: "https://www.linkedin.com/in/daniel-ortiz-example", snippet: "Technical Recruiter – Acme Payments" },
+        ],
+      };
+      const contact = { ...daniel, verification: "verified" };
+      const replies = [callTool("web_search", { query: "Acme Payments recruiter" }, "call-1"), submit(withPeople([contact]), "call-2")];
+      const { ctx, events } = setup(replies, { search });
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.people).toEqual([{ ...daniel, verification: "unverified" }]);
+      expect(verificationEvents(events)).toEqual([
+        expect.objectContaining({ contact: "Daniel Ortiz", outcome: "unverified" }),
+      ]);
+    });
+
+    it("drops a Contact that appears nowhere the run looked, with an Issue and a verification event", async () => {
+      const source = pageSource("Acme Payments — our team. Lucía Romero, Engineering Manager, Payments Platform.");
+      const invented = { ...lucia, name: "Pedro Invented", verification: "verified" };
+      const { ctx, events } = setup([submit(withPeople([lucia, invented]))], { sources: [source] });
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.people.map((c) => c.name)).toEqual(["Lucía Romero"]);
+      expect(result.issues).toEqual([expect.stringMatching(/Pedro Invented/)]);
+      expect(verificationEvents(events)).toEqual([
+        expect.objectContaining({ contact: "Lucía Romero", outcome: "verified" }),
+        expect.objectContaining({ contact: "Pedro Invented", outcome: "dropped", reason: expect.any(String) }),
+      ]);
+    });
+
+    it("doesn't take the agent's word that it fetched a page the run never fetched", async () => {
+      const claimed = {
+        ...lucia,
+        evidence: [
+          {
+            source: "web_fetch",
+            url: "https://acme-payments.example/team",
+            snippet: "Lucía Romero, Engineering Manager at Acme Payments",
+            fetched: true,
+          },
+        ],
+      };
+      const { ctx, events } = setup([submit(withPeople([claimed]))], { sources: [] });
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.people).toEqual([]);
+      expect(verificationEvents(events)).toEqual([expect.objectContaining({ contact: "Lucía Romero", outcome: "dropped" })]);
+    });
+  });
+
+  describe("Status", () => {
+    const [lucia, daniel] = okResult.report.people;
+    const recruiterHit: SearchProvider = {
+      search: async () => [{ title: "Daniel Ortiz – Technical Recruiter – Acme Payments", url: daniel!.evidence[0]!.url, snippet: "" }],
+    };
+    const searchThenSubmit = (submitted: unknown) => [
+      callTool("web_search", { query: "Acme Payments recruiter" }, "call-1"),
+      submit(submitted, "call-2"),
+    ];
+
+    it("is Ok when every section of the Report is present and a Contact is Verified", async () => {
+      const { ctx } = setup(searchThenSubmit({ ...report, people: [lucia, daniel] }), { search: recruiterHit });
+
+      const result = await research(input, ctx);
+
+      expect(result.status).toBe("ok");
+      expect(result.report?.people.map((c) => c.verification)).toEqual(["verified", "unverified"]);
+      expect(result.issues).toEqual([]);
+    });
+
+    it("is Partial with an Issue when no Contact is Verified", async () => {
+      const { ctx } = setup(searchThenSubmit({ ...report, people: [daniel] }), { search: recruiterHit });
+
+      const result = await research(input, ctx);
+
+      expect(ResearchResult.parse(result)).toEqual(result);
+      expect(result.status).toBe("partial");
+      expect(result.report?.people).toEqual([daniel]);
+      expect(result.issues).toEqual([expect.stringMatching(/no Contact .*Verified/i)]);
+    });
+
+    it("is Partial when no Contacts are left after Verify Contacts", async () => {
+      const invented = { ...lucia, name: "Pedro Invented" };
+      const { ctx } = setup([submit({ ...report, people: [invented] })]);
+
+      const result = await research(input, ctx);
+
+      expect(ResearchResult.parse(result)).toEqual(result);
+      expect(result.status).toBe("partial");
+      expect(result.report?.people).toEqual([]);
+      expect(result.issues).toEqual([
+        expect.stringMatching(/Dropped the Contact Pedro Invented/),
+        expect.stringMatching(/Report has no Contacts/),
+      ]);
+    });
+
+    it.each([
+      ["the links", { links: [] }, /links/],
+      ["what the company does", { company: { ...report.company, what: " " } }, /what the company does/],
+      ["the draft message", { outreach: { ...report.outreach, draftMessage: "" } }, /draft message/],
+    ])("is Partial when the Report is missing %s", async (_case, missing, issue) => {
+      const { ctx } = setup([submit({ ...report, ...missing })]);
+
+      const result = await research(input, ctx);
+
+      expect(result.status).toBe("partial");
+      expect(result.issues).toEqual([expect.stringMatching(issue)]);
     });
   });
 

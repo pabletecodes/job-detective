@@ -7,7 +7,7 @@ import { elapsedSince, messageOf, type RunState } from "../run.js";
 import { webTools } from "../web-tools.js";
 
 // Bump whenever the prompt changes, so Research Results can be compared across versions.
-export const PROMPT_VERSION = "2";
+export const PROMPT_VERSION = "3";
 
 function systemPrompt(profile: Profile): string {
   return `You research a Job Posting for a job seeker and write a Report: the role, the company, the Contacts worth reaching out to, and the Outreach.
@@ -15,6 +15,7 @@ function systemPrompt(profile: Profile): string {
 How to research:
 - Look for the Contacts: the hiring manager, the team lead, members of the team and the recruiter. Search for them with web_search, for example on the company's site, its team or blog pages, LinkedIn or GitHub.
 - A search snippet only points at a page. Fetch the page with web_fetch before relying on what it says.
+- A Contact is Verified only when a page you fetched, or a page in the Findings, names them together with the company. A Contact only search snippets name that way stays Unverified, and one named nowhere is dropped.
 - Your Budget of Steps and money is limited. Don't fetch the same page twice, and stop researching once you have what the Report needs.
 
 Rules:

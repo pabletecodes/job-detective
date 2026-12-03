@@ -26,7 +26,7 @@ it("research <url> with the fake LLM writes the Research Result JSON to ./out an
   const written = await readdir(join(cwd, "out"));
   expect(written).toHaveLength(1);
   const result = ResearchResult.parse(JSON.parse(await readFile(join(cwd, "out", written[0]!), "utf8")));
-  expect(result.status).toBe("ok");
+  expect(result.report?.role.title).toBe("Senior Backend Engineer");
   expect(result.meta.model).toBe("fake");
   expect(lines.join("\n")).toMatch(/started[\s\S]*finished/);
 });

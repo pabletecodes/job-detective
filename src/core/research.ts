@@ -65,7 +65,7 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
       const deps = { search: ctx.search, fetcher: ctx.fetcher };
       const findings = await inTask("collectFindings", () => collectFindings(identified, ctx.sources, deps, run));
       const drafted = await inTask("draftReport", () => draftReport(input, identified, findings, taskCtx, run));
-      report = drafted && (await inTask("verifyContacts", () => verifyContacts(drafted, run)));
+      report = drafted && (await inTask("verifyContacts", () => verifyContacts(drafted, identified, findings, run)));
     }
   } catch (error) {
     report = null;
@@ -73,7 +73,7 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
     run.issues.push(`The Research Run stopped${where}. ${messageOf(error)}`);
   }
 
-  const status = decideStatus(employer, report, run.budgetRanOut);
+  const status = decideStatus(employer, report, run);
   const durationMs = elapsedSince(startedAt);
   run.emit({ type: "finished", status, durationMs });
 
