@@ -3,8 +3,10 @@ import type { LLMClient } from "./llm.js";
 import type { Source } from "./source.js";
 import type { PageFetcher, SearchProvider } from "./web.js";
 
-// Only maxSteps is enforced so far; the cost limit and Partial on running out come with the Budget ticket.
+// The cost limit applies only while the model's cost is known.
 export type Budget = { maxSteps: number; maxCostUsd: number };
+
+export type BudgetLimit = "steps" | "cost";
 
 export const defaultBudget: Budget = { maxSteps: 30, maxCostUsd: 0.5 };
 
