@@ -3,11 +3,15 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { ResearchResult } from "../core/contract.js";
 import { runCli } from "./cli.js";
 
 const fixtures = resolve(import.meta.dirname, "../../test/fixtures");
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 it("research <url> with the fake LLM writes the Research Result JSON to ./out and prints progress", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "job-detective-cli-"));
@@ -15,7 +19,7 @@ it("research <url> with the fake LLM writes the Research Result JSON to ./out an
 
   const exitCode = await runCli(
     [
-      "https://jobs.ashbyhq.com/acme-payments/1234",
+      "https://acmepayments.example/careers/senior-backend-engineer",
       "--profile",
       join(fixtures, "profile.txt"),
       "--page-text",
@@ -42,7 +46,7 @@ it("prints why the agent's tool call failed under its progress line", async () =
 
   await runCli(
     [
-      "https://jobs.ashbyhq.com/acme-payments/1234",
+      "https://acmepayments.example/careers/senior-backend-engineer",
       "--profile",
       join(fixtures, "profile.txt"),
       "--page-text",
@@ -75,7 +79,7 @@ it("prints what each web_search looked for and what it found", async () => {
   try {
     await runCli(
       [
-        "https://jobs.ashbyhq.com/acme-payments/1234",
+        "https://acmepayments.example/careers/senior-backend-engineer",
         "--profile",
         join(fixtures, "profile.txt"),
         "--page-text",
@@ -92,4 +96,30 @@ it("prints what each web_search looked for and what it found", async () => {
   }
 
   expect(lines.join("\n")).toMatch(/step 1: web_search "Acme Payments engineering team" → 3 hits$/m);
+});
+
+it("research <ashby url> needs no page text: it reads the Employer from Ashby over HTTP", async () => {
+  const cwd = await mkdtemp(join(tmpdir(), "job-detective-cli-"));
+  const board = JSON.parse(await readFile(join(fixtures, "ashby", "n8n.job-board.json"), "utf8"));
+  const organization = JSON.parse(await readFile(join(fixtures, "ashby", "n8n.organization.json"), "utf8"));
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (url: string | URL) => {
+    asked.push(String(url));
+    return Response.json(String(url).startsWith("https://api.ashbyhq.com/") ? board : organization);
+  });
+  const lines: string[] = [];
+
+  await runCli(["https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568", "--profile", join(fixtures, "profile.txt")], {
+    env: { LLM_MODEL: `fake:${join(fixtures, "llm-replies.submit-report.json")}` },
+    cwd,
+    print: (l) => lines.push(l),
+  });
+
+  expect(asked).toEqual(
+    expect.arrayContaining(["https://api.ashbyhq.com/posting-api/job-board/n8n", expect.stringMatching(/^https:\/\/jobs\.ashbyhq\.com\/api\//)]),
+  );
+  const [written] = await readdir(join(cwd, "out"));
+  const result = ResearchResult.parse(JSON.parse(await readFile(join(cwd, "out", written!), "utf8")));
+  expect(result.status).not.toBe("failed");
+  expect(result.issues).not.toContainEqual(expect.stringMatching(/Ashby|which company/));
 });

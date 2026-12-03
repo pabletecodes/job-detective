@@ -1,0 +1,122 @@
+{
+  "jobs": [
+    {
+      "id": "896c58a8-0388-4037-b265-82b15633a568",
+      "title": "Senior Product Engineer (TS/NodeJS/Vue)",
+      "department": "Engineering",
+      "team": "Engineering",
+      "employmentType": "FullTime",
+      "location": "Germany",
+      "secondaryLocations": [
+        {
+          "location": "Romania",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Romania"
+            }
+          }
+        },
+        {
+          "location": "Norway",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Norway"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-03-04T11:31:38.369+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Germany"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568",
+      "applyUrl": "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568/application",
+      "descriptionHtml": "<p>The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, s</p>",
+      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+    },
+    {
+      "id": "92208273-951b-4388-935b-037624fe1725",
+      "title": "Senior Solutions Engineer (Remote Europe)",
+      "department": "Sales",
+      "team": "Solutions Engineering",
+      "employmentType": "FullTime",
+      "location": "Germany",
+      "secondaryLocations": [
+        {
+          "location": "Bosnia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Bosnia"
+            }
+          }
+        },
+        {
+          "location": "Romania",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Romania"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-11-26T16:16:41.328+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Germany"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725",
+      "applyUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725/application",
+      "descriptionHtml": "<p>The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, s</p>",
+      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+    },
+    {
+      "id": "49e569f0-503e-4e42-a1ba-7e63684e90d3",
+      "title": "Sr Security Engineer | Remote | Europe",
+      "department": "Engineering",
+      "team": "Security",
+      "employmentType": "FullTime",
+      "location": "Germany",
+      "secondaryLocations": [
+        {
+          "location": "Bosnia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Bosnia"
+            }
+          }
+        },
+        {
+          "location": "Norway",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Norway"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-10-13T13:48:21.468+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Germany"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/n8n/49e569f0-503e-4e42-a1ba-7e63684e90d3",
+      "applyUrl": "https://jobs.ashbyhq.com/n8n/49e569f0-503e-4e42-a1ba-7e63684e90d3/application",
+      "descriptionHtml": "<p>The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, s</p>",
+      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+    }
+  ],
+  "apiVersion": "1"
+}

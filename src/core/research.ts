@@ -56,12 +56,9 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
   let report: Report | null = null;
   // Expected failures come back as Issues; anything thrown stops the run as Failed, naming the Task.
   try {
-    const identified = await inTask("findEmployer", () => findEmployer(input));
+    const identified = await inTask("findEmployer", () => findEmployer(input, ctx.http, run));
     employer = identified;
-    if (!identified) {
-      const why = input.pageText ? "from its page text" : "without page text";
-      run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
-    } else {
+    if (identified) {
       const deps = { search: ctx.search, fetcher: ctx.fetcher };
       const findings = await inTask("collectFindings", () => collectFindings(identified, ctx.sources, deps, run));
       const drafted = await inTask("draftReport", () => draftReport(input, identified, findings, taskCtx, run));
