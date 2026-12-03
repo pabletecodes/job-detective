@@ -12,8 +12,7 @@ Read CODING_STANDARDS.md, GLOSSARY.md and the ADRs in docs/adr/.
 - `npm run check` must pass.
 - Commit with `git commit` on the current branch. When the pre-commit hook
   rejects a commit, fix the work and commit again. The hook stays as it is:
-  no `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh` or
-  `core.hooksPath`.
+  no `--no-verify`, no edits to `.husky/` or `core.hooksPath`.
 - Finish with at least one commit and a clean working tree. The workflow
   pushes and opens the pull request.
 - Leave `.github/` untouched.

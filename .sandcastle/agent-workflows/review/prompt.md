@@ -7,11 +7,6 @@ Review it with the code-review skill, .claude/skills/code-review/SKILL.md:
 - spec: /tmp/review-spec.md
 - standards: CODING_STANDARDS.md, and the ADRs in docs/adr/
 
-A split that `scripts/check-file-tokens.js` forced is in scope for any
-ticket: tell both axes so. Check moved code with
-`git diff --color-moved=plain --color-moved-ws=allow-indentation-change origin/{{BASE_REF}}...HEAD`,
-which shows any line that changed on the way.
-
 ## Fix everything a person does not have to decide
 
 The human reviewer gets **decisions** only: product behaviour the ticket

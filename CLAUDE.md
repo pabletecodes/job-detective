@@ -22,7 +22,7 @@ Follow `CODING_STANDARDS.md` when writing code, and review against it.
 
 Run `npm run check` (`typecheck`, `test`) before you report a change as complete.
 
-The pre-commit hook refuses any file over 5000 tokens, including one you only touched, so editing a large file means splitting it in the same change. Never commit with `--no-verify`.
+The pre-commit hook runs `typecheck`. Never commit with `--no-verify`.
 
 ## Software factory
 
