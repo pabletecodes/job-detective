@@ -34,6 +34,12 @@ const submit = (reportInput: unknown, id = "call-1"): LLMReply => ({
   outputTokens: 200,
 });
 
+const callTool = (name: string, toolInput: unknown, id: string): LLMReply => ({
+  toolCalls: [{ id, name, input: toolInput }],
+  inputTokens: 1000,
+  outputTokens: 200,
+});
+
 const textOnly = (text: string): LLMReply => ({
   text,
   toolCalls: [],
@@ -138,9 +144,19 @@ describe("research", () => {
   });
 
   it.each([
-    ["stops without calling a tool", [submit({ role: {} }), textOnly("I couldn't finish the Report.")], defaultBudget],
-    ["runs out of steps", [submit({ role: {} }), submit({ role: {} }, "call-2")], { ...defaultBudget, maxSteps: 2 }],
-  ])("is Failed when the agent %s without a valid Report", async (_case, replies, budget) => {
+    [
+      "stops without calling a tool",
+      [submit({ role: {} }), textOnly("I couldn't finish the Report.")],
+      defaultBudget,
+      /stopped without submitting a valid Report/,
+    ],
+    [
+      "runs out of steps",
+      [submit({ role: {} }), submit({ role: {} }, "call-2")],
+      { ...defaultBudget, maxSteps: 2 },
+      /Budget ran out \(all 2 Steps were used\) before the agent submitted a valid Report/,
+    ],
+  ])("is Failed when the agent %s without a valid Report", async (_case, replies, budget, issue) => {
     const { ctx } = setup(replies, { budget });
 
     const result = await research(input, ctx);
@@ -148,7 +164,7 @@ describe("research", () => {
     expect(ResearchResult.parse(result)).toEqual(result);
     expect(result.status).toBe("failed");
     expect(result.report).toBeNull();
-    expect(result.issues).toEqual([expect.stringMatching(/report/i)]);
+    expect(result.issues).toEqual([expect.stringMatching(issue)]);
     expect(result.meta.steps).toBe(2);
   });
 
@@ -273,6 +289,131 @@ describe("research", () => {
     expect(llm.requests[0]?.messages[0]).toMatchObject({
       role: "user",
       text: expect.stringContaining("Lucía Romero, Head of Payments Platform"),
+    });
+  });
+
+  describe("web tools", () => {
+    const teamPage = "https://acme-payments.example/team";
+    const search: SearchProvider = {
+      search: async (query) => [{ title: "Acme Payments team", url: teamPage, snippet: `Results for ${query}` }],
+    };
+    const fetcher: PageFetcher = {
+      fetchPage: async (url) => ({ url, title: "Our team", text: "Lucía Romero, Head of Payments Platform", truncated: true }),
+    };
+
+    it("offers web_search and web_fetch next to submit_report and sends their results back to the agent", async () => {
+      const replies = [
+        callTool("web_search", { query: "Acme Payments engineering team" }, "call-1"),
+        callTool("web_fetch", { url: teamPage }, "call-2"),
+        submit(report, "call-3"),
+      ];
+      const { ctx, events, llm } = setup(replies, { search, fetcher });
+
+      const result = await research(input, ctx);
+
+      expect(result.status).toBe("ok");
+      expect(llm.requests[0]?.tools.map((t) => t.name)).toEqual(["web_search", "web_fetch", "submit_report"]);
+      expect(llm.requests[1]?.messages.at(-1)).toMatchObject({
+        role: "tool",
+        results: [
+          {
+            toolCallId: "call-1",
+            toolName: "web_search",
+            output: expect.stringMatching(/Acme Payments team[\s\S]*acme-payments\.example\/team[\s\S]*Results for Acme Payments engineering team/),
+          },
+        ],
+      });
+      expect(llm.requests[2]?.messages.at(-1)).toMatchObject({
+        role: "tool",
+        results: [
+          {
+            toolCallId: "call-2",
+            toolName: "web_fetch",
+            output: expect.stringMatching(/Our team[\s\S]*truncated[\s\S]*Lucía Romero, Head of Payments Platform/i),
+          },
+        ],
+      });
+      expect(events.filter((e) => e.type === "tool_call")).toEqual([
+        expect.objectContaining({ step: 1, tool: "web_search", input: { query: "Acme Payments engineering team" }, ok: true }),
+        expect.objectContaining({ step: 2, tool: "web_fetch", input: { url: teamPage }, ok: true }),
+        expect.objectContaining({ step: 3, tool: "submit_report", ok: true }),
+      ]);
+    });
+
+    it("sends a failing search or fetch back to the agent as that tool call's error and carries on", async () => {
+      const replies = [
+        callTool("web_search", { query: "Acme Payments team" }, "call-1"),
+        callTool("web_fetch", { url: teamPage }, "call-2"),
+        submit(report, "call-3"),
+      ];
+      const { ctx, events, llm } = setup(replies); // noSearch and noFetch throw
+
+      const result = await research(input, ctx);
+
+      expect(result.status).toBe("ok");
+      const [searched, fetched] = events.filter((e) => e.type === "tool_call");
+      expect(searched).toMatchObject({ tool: "web_search", ok: false, error: expect.stringContaining("No search in this test") });
+      expect(fetched).toMatchObject({ tool: "web_fetch", ok: false, error: expect.stringContaining(`No fetch in this test: ${teamPage}`) });
+      expect(llm.requests[1]?.messages.at(-1)).toMatchObject({ role: "tool", results: [{ output: searched?.error }] });
+      expect(llm.requests[2]?.messages.at(-1)).toMatchObject({ role: "tool", results: [{ output: fetched?.error }] });
+    });
+  });
+
+  describe("Budget", () => {
+    const search: SearchProvider = { search: async () => [] };
+    const searching = (id: string) => callTool("web_search", { query: "Acme Payments team" }, id);
+
+    it("offers only submit_report on the last Step, asks for the Report, and keeps a Report submitted then as Partial", async () => {
+      const replies = [searching("call-1"), searching("call-2"), submit(report, "call-3")];
+      const { ctx, events, llm } = setup(replies, { search, budget: { ...defaultBudget, maxSteps: 3 } });
+
+      const result = await research(input, ctx);
+
+      expect(ResearchResult.parse(result)).toEqual(result);
+      expect(result.status).toBe("partial");
+      expect(result.report).toEqual(report);
+      expect(result.issues).toEqual([expect.stringMatching(/Budget ran out/)]);
+      expect(llm.requests.map((r) => r.tools.map((t) => t.name))).toEqual([
+        ["web_search", "web_fetch", "submit_report"],
+        ["web_search", "web_fetch", "submit_report"],
+        ["submit_report"],
+      ]);
+      expect(llm.requests[2]?.messages.at(-1)).toMatchObject({ role: "user", text: expect.stringMatching(/submit_report/) });
+      expect(events.filter((e) => e.type === "budget_hit")).toEqual([
+        expect.objectContaining({ exceeded: "steps", steps: 3, costUsd: 0 }),
+      ]);
+    });
+
+    it("makes the Step after the cost reaches maxCostUsd the last, and is Failed when no Report comes of it", async () => {
+      // Claude Sonnet 5.5 at 1000 in + 200 out tokens costs $0.004 a Step, so two Steps reach $0.008.
+      const llm = replayLLM([searching("call-1"), searching("call-2"), searching("call-3")], "anthropic:claude-sonnet-5-5");
+      const { ctx, events } = setup([], { llm, search, budget: { maxSteps: 30, maxCostUsd: 0.008 } });
+
+      const result = await research(input, ctx);
+
+      expect(ResearchResult.parse(result)).toEqual(result);
+      expect(result.status).toBe("failed");
+      expect(result.report).toBeNull();
+      expect(result.issues).toEqual([expect.stringMatching(/Budget ran out.*cost/)]);
+      expect(llm.requests.at(-1)?.tools.map((t) => t.name)).toEqual(["submit_report"]);
+      expect(events.filter((e) => e.type === "budget_hit")).toEqual([
+        expect.objectContaining({ exceeded: "cost", steps: 3, costUsd: expect.closeTo(0.012, 10) }),
+      ]);
+      expect(events.filter((e) => e.type === "tool_call").at(-1)).toMatchObject({ step: 3, tool: "web_search", ok: false });
+    });
+
+    it("applies only the step limit when the model's cost is unknown", async () => {
+      const replies = [searching("call-1"), searching("call-2"), submit(report, "call-3")];
+      const llm = replayLLM(replies, "anthropic:claude-unreleased-9");
+      const { ctx, events } = setup([], { llm, search, budget: { maxSteps: 3, maxCostUsd: 0.000001 } });
+
+      const result = await research(input, ctx);
+
+      expect(result.status).toBe("partial");
+      expect(llm.requests.map((r) => r.tools.length)).toEqual([3, 3, 1]);
+      expect(events.filter((e) => e.type === "budget_hit")).toEqual([
+        expect.objectContaining({ exceeded: "steps", steps: 3, costUsd: null }),
+      ]);
     });
   });
 

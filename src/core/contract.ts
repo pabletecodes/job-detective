@@ -139,6 +139,10 @@ export const ResearchResult = z
   });
 export type ResearchResult = z.infer<typeof ResearchResult>;
 
+// Which of the Budget's two limits a Research Run reached.
+export const BudgetLimit = z.enum(["steps", "cost"]);
+export type BudgetLimit = z.infer<typeof BudgetLimit>;
+
 const event = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) =>
   z.object({ type: z.literal(type), ts: z.iso.datetime(), jobId: z.string().min(1), ...shape });
 
@@ -174,7 +178,7 @@ export const AgentEvent = z.discriminatedUnion("type", [
     reason: z.string().optional(),
   }),
   event("budget_hit", {
-    exceeded: z.enum(["steps", "cost"]),
+    exceeded: BudgetLimit,
     steps: z.number().int().nonnegative(),
     costUsd: CostUsd,
   }),

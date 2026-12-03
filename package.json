@@ -11,7 +11,9 @@
   "scripts": {
     "research": "tsx src/cli/bin.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "searxng:start": "docker compose up -d searxng",
+    "searxng:stop": "docker compose stop searxng"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.113",

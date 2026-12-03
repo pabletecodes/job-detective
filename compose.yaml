@@ -1,0 +1,11 @@
+# Services a Research Run uses locally. Start them with `npm run searxng:start`.
+name: job-detective
+services:
+  searxng:
+    image: searxng/searxng
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Read-only, so the image can't take ownership of files in the repo; it logs a harmless `chown` error instead.
+    volumes:
+      - ./searxng:/etc/searxng:ro
+    restart: unless-stopped
