@@ -6,6 +6,19 @@ import { AgentEvent, Finding, type JobInput, ResearchResult } from "./contract.j
 import { type LLMClient, type LLMReply, replayLLM } from "./llm.js";
 import { defaultBudget, research, type ResearchContext } from "./research.js";
 import type { Source } from "./source.js";
+import type { PageFetcher, SearchProvider } from "./web.js";
+
+const noSearch: SearchProvider = {
+  search: async () => {
+    throw new Error("No search in this test");
+  },
+};
+
+const noFetch: PageFetcher = {
+  fetchPage: async (url) => {
+    throw new Error(`No fetch in this test: ${url}`);
+  },
+};
 
 const report = okResult.report;
 
@@ -35,6 +48,8 @@ function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
     profile: "Backend engineer, 6 years in payments. No relocation outside Spain.",
     llm,
     sources: [],
+    search: noSearch,
+    fetcher: noFetch,
     budget: defaultBudget,
     onEvent: (e) => events.push(e),
     ...overrides,
@@ -224,6 +239,41 @@ describe("research", () => {
 
     expect(result.meta.sources).toEqual(["companySite"]);
     expect(events).toContainEqual(expect.objectContaining({ type: "source_run", source: "companySite", findings: 1 }));
+  });
+
+  it("gives the Sources the search and fetch in ctx", async () => {
+    const teamPage = "https://acmepayments.example/equipo";
+    const search: SearchProvider = {
+      search: async (query) => [{ title: "Equipo", url: teamPage, snippet: `About ${query}` }],
+    };
+    const fetcher: PageFetcher = {
+      fetchPage: async (url) => ({ url, title: "Equipo", text: "Lucía Romero, Head of Payments Platform", truncated: false }),
+    };
+    const source: Source = {
+      id: "companySite",
+      provides: ["people"],
+      run: async (employer, deps) => {
+        const [hit] = await deps.search.search(`${employer.company} team`, { maxResults: 1 });
+        const page = await deps.fetcher.fetchPage(hit!.url);
+        return [
+          Finding.parse({
+            kind: "page",
+            need: "people",
+            title: page.title,
+            text: page.text,
+            evidence: { source: "companySite", url: page.url, fetched: true },
+          }),
+        ];
+      },
+    };
+    const { ctx, llm } = setup([submit(report)], { sources: [source], search, fetcher });
+
+    await research(input, ctx);
+
+    expect(llm.requests[0]?.messages[0]).toMatchObject({
+      role: "user",
+      text: expect.stringContaining("Lucía Romero, Head of Payments Platform"),
+    });
   });
 
   it.each([

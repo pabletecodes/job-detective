@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Moving settlement to an event log | Acme Payments Blog</title>
+  <meta property="og:site_name" content="Acme Payments">
+  <link rel="stylesheet" href="/assets/site.css">
+  <style>body { font-family: Inter, sans-serif; } .cookie-banner { position: fixed; }</style>
+  <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Acme Payments","url":"https://acmepayments.example"}</script>
+</head>
+<body>
+  <div class="cookie-banner" role="dialog">We use cookies to improve your experience. <button>Accept all</button> <button>Reject</button></div>
+  <header class="site-header">
+    <nav>
+      <a href="/">Home</a> <a href="/product">Product</a> <a href="/pricing">Pricing</a>
+      <a href="/about">About</a> <a href="/careers">Careers</a> <a href="/blog">Blog</a>
+    </nav>
+  </header>
+  <main>
+    <article class="post">
+      <h1>Moving settlement to an event log</h1>
+      <p class="byline">By <a href="/team/lucia-romero">Lucía Romero</a>, Head of Payments Platform · 14 September 2026 · 6 min read</p>
+      <p>Every night for five years, a batch job reconciled the day's card payments against what our acquirers said they had paid out. When it worked, nobody noticed. When it didn't, three engineers spent the morning reading CSV files.</p>
+      <p>This spring the Payments Platform team replaced that batch with an append-only event log. Each payment, refund and payout is now an event, and settlement is a projection we can rebuild at any time from the log.</p>
+      <h2>Why an event log</h2>
+      <p>We wanted three things: to know at any moment what we owe each merchant, to replay a day when an acquirer sends a correction, and to stop treating reconciliation as a special, scary job. An event log gives us all three, at the cost of thinking harder about ordering and idempotency.</p>
+      <ul>
+        <li>Events are keyed by the acquirer's reference, so a duplicate delivery is a no-op.</li>
+        <li>Projections are rebuilt from scratch in under ten minutes for a full day.</li>
+        <li>Corrections are new events, never edits.</li>
+      </ul>
+      <h2>What we learned</h2>
+      <p>The hard part was not Kafka or Postgres but agreeing on what a payment is. Our acquirers disagree about when a payment is settled, and our old batch job had quietly encoded three different answers. Writing those answers down as event types was most of the project.</p>
+      <p>We are hiring a Senior Backend Engineer to join the team in Madrid. If this kind of work sounds like fun, <a href="/careers">come and talk to us</a>.</p>
+    </article>
+    <aside class="related">
+      <h3>Related posts</h3>
+      <ul><li><a href="/blog/idempotency-keys">Idempotency keys, three years on</a></li><li><a href="/blog/hiring">How we hire engineers</a></li></ul>
+    </aside>
+  </main>
+  <footer class="site-footer">
+    <p>© 2026 Acme Payments S.L. · Calle de Alcalá 123, Madrid</p>
+    <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/cookies">Cookie settings</a>
+  </footer>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

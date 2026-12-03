@@ -5,6 +5,7 @@ import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
 import { defaultBudget, research } from "../core/research.js";
 import { buildLLMClient } from "../wiring/llm.js";
 import { selectSources } from "../wiring/sources.js";
+import { buildPageFetcher, buildSearch } from "../wiring/web.js";
 
 const usage = "Usage: research <url> --profile <file> [--page-text <file>]";
 
@@ -38,6 +39,8 @@ export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promis
     profile: Profile.parse(await read(values.profile)),
     llm: await buildLLMClient(env, cwd),
     sources: selectSources(env.SOURCES),
+    search: buildSearch(env),
+    fetcher: buildPageFetcher(),
     budget: defaultBudget,
     onEvent: (event) => print(formatEvent(event)),
   });
