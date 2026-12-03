@@ -1,4 +1,5 @@
 {
+  "apiVersion": "1",
   "jobs": [
     {
       "id": "896c58a8-0388-4037-b265-82b15633a568",
@@ -7,6 +8,7 @@
       "team": "Engineering",
       "employmentType": "FullTime",
       "location": "Germany",
+      "shouldDisplayCompensationOnJobPostings": true,
       "secondaryLocations": [
         {
           "location": "Romania",
@@ -21,6 +23,190 @@
           "address": {
             "postalAddress": {
               "addressCountry": "Norway"
+            }
+          }
+        },
+        {
+          "location": "Estonia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Estonia"
+            }
+          }
+        },
+        {
+          "location": "Latvia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Latvia"
+            }
+          }
+        },
+        {
+          "location": "Slovenia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Slovenia"
+            }
+          }
+        },
+        {
+          "location": "Netherlands",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Netherlands"
+            }
+          }
+        },
+        {
+          "location": "Hungary",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Hungary"
+            }
+          }
+        },
+        {
+          "location": "Kosovo",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Kosovo"
+            }
+          }
+        },
+        {
+          "location": "Portugal",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Portugal"
+            }
+          }
+        },
+        {
+          "location": "Poland",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Poland"
+            }
+          }
+        },
+        {
+          "location": "Serbia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Serbia"
+            }
+          }
+        },
+        {
+          "location": "Austria",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Austria"
+            }
+          }
+        },
+        {
+          "location": "Finland",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Finland"
+            }
+          }
+        },
+        {
+          "location": "Albania",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Albania"
+            }
+          }
+        },
+        {
+          "location": "Lithuania",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Lithuania"
+            }
+          }
+        },
+        {
+          "location": "Slovakia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Slovakia"
+            }
+          }
+        },
+        {
+          "location": "Ireland",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Ireland"
+            }
+          }
+        },
+        {
+          "location": "Bulgaria",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Bulgaria"
+            }
+          }
+        },
+        {
+          "location": "Denmark",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Denmark"
+            }
+          }
+        },
+        {
+          "location": "Belgium",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Belgium"
+            }
+          }
+        },
+        {
+          "location": "Czech Republic",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Czech Republic"
+            }
+          }
+        },
+        {
+          "location": "United Kingdom",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United Kingdom"
+            }
+          }
+        },
+        {
+          "location": "Croatia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Croatia"
+            }
+          }
+        },
+        {
+          "location": "Spain",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Spain"
+            }
+          }
+        },
+        {
+          "location": "Greece",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Greece"
             }
           }
         }
@@ -37,7 +223,158 @@
       "jobUrl": "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568",
       "applyUrl": "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568/application",
       "descriptionHtml": "<p>The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, s</p>",
-      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale",
+      "compensation": {
+        "compensationTierSummary": "€72.8K – €144.4K • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "€72.8K - €144.4K",
+        "compensationTiers": [
+          {
+            "id": "b6d8470f-6477-4b50-9d4c-7638271a5950",
+            "tierSummary": "€91K – €125.7K • Offers Equity",
+            "title": "Western/ Northern Europe",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "3924ac67-7cd0-4ce4-927d-6349f322ad28",
+                "summary": "€91K – €125.7K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": 91000,
+                "maxValue": 125700
+              },
+              {
+                "id": "f43c13e9-0bc5-480f-8f40-e5b28e9dbcea",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "35121e04-7997-428d-b7c3-04c907f1707f",
+            "tierSummary": "€81.9K – €113.1K • Offers Equity",
+            "title": "Southern Europe",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "9c96f3c2-b5b3-4d50-8fca-19c8a65826b2",
+                "summary": "€81.9K – €113.1K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": 81900,
+                "maxValue": 113100
+              },
+              {
+                "id": "2db9c103-7a28-498c-8d14-63812b0a4356",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "aa77ffc4-b003-423b-9cac-d7f81adda149",
+            "tierSummary": "€72.8K – €100.6K • Offers Equity",
+            "title": "Central/ Eastern Europe",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "3c2c9d1a-21c8-495c-85ac-a1257dd1f6bb",
+                "summary": "€72.8K – €100.6K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": 72800,
+                "maxValue": 100600
+              },
+              {
+                "id": "08f7c2c5-cae7-48de-9a3d-762703bf0ac3",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "52338365-cebc-4381-a7b8-993c31c7334a",
+            "tierSummary": "£90.6K – £125.6K • Offers Equity",
+            "title": "United Kingdom",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "6db25b21-e358-450b-b1b6-f54ce9f5493c",
+                "summary": "£90.6K – £125.6K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "GBP",
+                "minValue": 90600,
+                "maxValue": 125600
+              },
+              {
+                "id": "a468fb51-18e4-417b-b8e1-4ae4d3189aea",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "GBP",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "f032b872-ed07-485e-83fe-f3662b9b9c8f",
+            "tierSummary": "€104.7K – €144.4K • Offers Equity",
+            "title": "Republic of Ireland",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "c40bd431-a9b4-4341-a220-3b3a8b498af4",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "a48cb408-c9f9-477d-866a-b78662e3aa10",
+                "summary": "€104.7K – €144.4K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": 104700,
+                "maxValue": 144400
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "minValue": 72800,
+            "maxValue": 144400,
+            "currencyCode": "EUR",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
     },
     {
       "id": "92208273-951b-4388-935b-037624fe1725",
@@ -46,6 +383,7 @@
       "team": "Solutions Engineering",
       "employmentType": "FullTime",
       "location": "Germany",
+      "shouldDisplayCompensationOnJobPostings": false,
       "secondaryLocations": [
         {
           "location": "Bosnia",
@@ -62,6 +400,246 @@
               "addressCountry": "Romania"
             }
           }
+        },
+        {
+          "location": "Norway",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Norway"
+            }
+          }
+        },
+        {
+          "location": "Estonia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Estonia"
+            }
+          }
+        },
+        {
+          "location": "Latvia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Latvia"
+            }
+          }
+        },
+        {
+          "location": "Slovenia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Slovenia"
+            }
+          }
+        },
+        {
+          "location": "Italy",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Italy"
+            }
+          }
+        },
+        {
+          "location": "Netherlands",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Netherlands"
+            }
+          }
+        },
+        {
+          "location": "Hungary",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Hungary"
+            }
+          }
+        },
+        {
+          "location": "Moldova",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Moldova"
+            }
+          }
+        },
+        {
+          "location": "Kosovo",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Kosovo"
+            }
+          }
+        },
+        {
+          "location": "Portugal",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Portugal"
+            }
+          }
+        },
+        {
+          "location": "France",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "France"
+            }
+          }
+        },
+        {
+          "location": "Poland",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Poland"
+            }
+          }
+        },
+        {
+          "location": "Serbia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Serbia"
+            }
+          }
+        },
+        {
+          "location": "Austria",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Austria"
+            }
+          }
+        },
+        {
+          "location": "Finland",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Finland"
+            }
+          }
+        },
+        {
+          "location": "Montenegro",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Montenegro"
+            }
+          }
+        },
+        {
+          "location": "Albania",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Albania"
+            }
+          }
+        },
+        {
+          "location": "Lithuania",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Lithuania"
+            }
+          }
+        },
+        {
+          "location": "Slovakia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Slovakia"
+            }
+          }
+        },
+        {
+          "location": "Ireland",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Ireland"
+            }
+          }
+        },
+        {
+          "location": "Bulgaria",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Bulgaria"
+            }
+          }
+        },
+        {
+          "location": "Denmark",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Denmark"
+            }
+          }
+        },
+        {
+          "location": "Belgium",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Belgium"
+            }
+          }
+        },
+        {
+          "location": "Czech Republic",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Czech Republic"
+            }
+          }
+        },
+        {
+          "location": "United Kingdom",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United Kingdom"
+            }
+          }
+        },
+        {
+          "location": "Croatia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Croatia"
+            }
+          }
+        },
+        {
+          "location": "Spain",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Spain"
+            }
+          }
+        },
+        {
+          "location": "Greece",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Greece"
+            }
+          }
+        },
+        {
+          "location": "Ukraine",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Ukraine"
+            }
+          }
+        },
+        {
+          "location": "Sweden",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Sweden"
+            }
+          }
         }
       ],
       "publishedAt": "2026-11-26T16:16:41.328+00:00",
@@ -76,47 +654,44 @@
       "jobUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725",
       "applyUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725/application",
       "descriptionHtml": "<p>The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, s</p>",
-      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale",
+      "compensation": {
+        "compensationTierSummary": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationTiers": [],
+        "summaryComponents": []
+      }
     },
     {
-      "id": "49e569f0-503e-4e42-a1ba-7e63684e90d3",
-      "title": "Sr Security Engineer | Remote | Europe",
-      "department": "Engineering",
-      "team": "Security",
+      "id": "dbc78a40-2efd-43ca-bb33-fb7cb0583cb8",
+      "title": "Sales Development Representative DACH",
+      "department": "Sales",
+      "team": "Sales Development",
       "employmentType": "FullTime",
-      "location": "Germany",
-      "secondaryLocations": [
-        {
-          "location": "Bosnia",
-          "address": {
-            "postalAddress": {
-              "addressCountry": "Bosnia"
-            }
-          }
-        },
-        {
-          "location": "Norway",
-          "address": {
-            "postalAddress": {
-              "addressCountry": "Norway"
-            }
-          }
-        }
-      ],
-      "publishedAt": "2026-10-13T13:48:21.468+00:00",
+      "location": "Berlin, Germany",
+      "shouldDisplayCompensationOnJobPostings": false,
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-23T13:17:56.917+00:00",
       "isListed": true,
       "isRemote": true,
-      "workplaceType": "Remote",
+      "workplaceType": "Hybrid",
       "address": {
         "postalAddress": {
-          "addressCountry": "Germany"
+          "addressRegion": "Berlin-Brandenburg",
+          "addressCountry": "Germany",
+          "addressLocality": "Berlin"
         }
       },
-      "jobUrl": "https://jobs.ashbyhq.com/n8n/49e569f0-503e-4e42-a1ba-7e63684e90d3",
-      "applyUrl": "https://jobs.ashbyhq.com/n8n/49e569f0-503e-4e42-a1ba-7e63684e90d3/application",
+      "jobUrl": "https://jobs.ashbyhq.com/n8n/dbc78a40-2efd-43ca-bb33-fb7cb0583cb8",
+      "applyUrl": "https://jobs.ashbyhq.com/n8n/dbc78a40-2efd-43ca-bb33-fb7cb0583cb8/application",
       "descriptionHtml": "<p>The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, s</p>",
-      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+      "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale",
+      "compensation": {
+        "compensationTierSummary": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationTiers": [],
+        "summaryComponents": []
+      }
     }
-  ],
-  "apiVersion": "1"
+  ]
 }

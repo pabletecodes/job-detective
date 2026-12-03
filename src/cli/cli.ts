@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
-import { defaultBudget, research } from "../core/research.js";
+import { defaultBudget, defaultSourceTimeoutMs, research } from "../core/research.js";
 import { buildLLMClient } from "../wiring/llm.js";
 import { selectSources } from "../wiring/sources.js";
 import { buildJsonClient, buildPageFetcher, buildSearch } from "../wiring/web.js";
@@ -43,6 +43,7 @@ export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promis
     fetcher: buildPageFetcher(),
     http: buildJsonClient(),
     budget: defaultBudget,
+    sourceTimeoutMs: defaultSourceTimeoutMs,
     onEvent: (event) => print(formatEvent(event)),
   });
 

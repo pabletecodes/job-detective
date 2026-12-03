@@ -8,7 +8,7 @@ import { draftReport, PROMPT_VERSION } from "./tasks/draft-report.js";
 import { findEmployer } from "./tasks/find-employer.js";
 import { verifyContacts } from "./tasks/verify-contacts.js";
 
-export { type Budget, defaultBudget, type ResearchContext } from "./context.js";
+export { type Budget, defaultBudget, defaultSourceTimeoutMs, type ResearchContext } from "./context.js";
 
 type TaskName = "findEmployer" | "collectFindings" | "draftReport" | "verifyContacts";
 
@@ -59,8 +59,7 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
     const identified = await inTask("findEmployer", () => findEmployer(input, ctx.http, run));
     employer = identified;
     if (identified) {
-      const deps = { search: ctx.search, fetcher: ctx.fetcher };
-      const findings = await inTask("collectFindings", () => collectFindings(identified, ctx.sources, deps, run));
+      const findings = await inTask("collectFindings", () => collectFindings(input.url, identified, ctx, run));
       const drafted = await inTask("draftReport", () => draftReport(input, identified, findings, taskCtx, run));
       report = drafted && (await inTask("verifyContacts", () => verifyContacts(drafted, identified, findings, run)));
     }

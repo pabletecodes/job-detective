@@ -14,8 +14,11 @@ export interface PageFetcher {
   fetchPage(url: string): Promise<FetchedPage>;
 }
 
+// Stops a request still in flight when the signal aborts, such as when a Source runs out of time.
+export type RequestOptions = { signal?: AbortSignal };
+
 // JSON from an HTTP API, such as an ATS's public job board. Answers other than 2xx JSON throw.
 export interface JsonClient {
-  getJson(url: string): Promise<unknown>;
-  postJson(url: string, body: unknown): Promise<unknown>;
+  getJson(url: string, options?: RequestOptions): Promise<unknown>;
+  postJson(url: string, body: unknown, options?: RequestOptions): Promise<unknown>;
 }
