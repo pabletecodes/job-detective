@@ -11,9 +11,11 @@
   "scripts": {
     "research": "tsx src/cli/bin.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p .sandcastle/agent-workflows",
     "searxng:start": "docker compose up -d searxng",
-    "searxng:stop": "docker compose stop searxng"
+    "searxng:stop": "docker compose stop searxng",
+    "check": "npm run typecheck && npm test",
+    "prepare": "husky"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.113",
@@ -24,10 +26,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-hero/sandcastle": "~0.14.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^22.20.7",
+    "husky": "^9.1.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
