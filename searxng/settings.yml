@@ -1,0 +1,8 @@
+# SearXNG for local development: the defaults, with the JSON output the SearchProvider reads.
+use_default_settings: true
+server:
+  # Only reachable from this machine; the compose file binds it to localhost.
+  secret_key: "local-development-only"
+  limiter: false
+search:
+  formats: [html, json]

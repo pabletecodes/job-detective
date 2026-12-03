@@ -12,6 +12,8 @@ npm test           # vitest
 npm run typecheck  # tsc
 ```
 
+`npm run searxng:start` runs SearXNG for web search in Docker at `http://localhost:8080`, with the settings in `searxng/settings.yml`. `npm run searxng:stop` stops it.
+
 TypeScript runs directly with [tsx](https://tsx.is): `npx tsx <file.ts>`.
 
 - `src/core`: the engine and its contract (`src/core/contract.ts`, zod schemas for everything that goes into and comes out of a Research Run). It takes everything as parameters and never imports from outside `src/core`.
