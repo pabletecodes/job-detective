@@ -54,7 +54,7 @@ name: Agent — Implement A Spec
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. Both agents are
 #                               Sandcastle scripts in
 #                               .sandcastle/agent-workflows/implement-spec/.
-#   secrets.FACTORY_PAT       — a fine-grained PAT on this repository with
+#   secrets.FACTORY_GH_TOKEN        — a fine-grained PAT on this repository with
 #                               Issues, Pull requests, Contents, Workflows and
 #                               Actions, all read/write. Every step that talks
 #                               to GitHub uses it, and only those steps: no
@@ -76,7 +76,7 @@ name: Agent — Implement A Spec
 #                               workflow, so the reviewer would never wake.
 #                               Once a PAT has to be in the room, every other
 #                               call may as well be the same PAT.
-#   secrets.GITHUB_TOKEN      — supplied by Actions, and used for the checkout
+#   secrets.GITHUB_TOKEN            — supplied by Actions, and used for the checkout
 #                               and nothing else. `permissions:` shrinks it to
 #                               match.
 #   The `agent:implement-spec` label. A fresh clone of this repository does
@@ -119,7 +119,7 @@ on:
         type: string
 
 # A ceiling on the GITHUB_TOKEN, which now only checks the code out. Pushing,
-# labelling, commenting and dispatching all go through FACTORY_PAT.
+# labelling, commenting and dispatching all go through FACTORY_GH_TOKEN.
 permissions:
   contents: read # the checkout
 
@@ -130,7 +130,7 @@ permissions:
 #
 # Only the runs that can do something join that group. Every label on every
 # issue starts this workflow, and the factory's own labels do too now that
-# FACTORY_PAT applies them (`agent:in-progress` when it claims a ticket,
+# FACTORY_GH_TOKEN applies them (`agent:in-progress` when it claims a ticket,
 # `agent:blocked` when it parks one). A group holds one running run and one
 # waiting run, and a newcomer replaces the one waiting — so those label runs,
 # left in the group, could bump the chain's next run out of the queue. Every
@@ -163,7 +163,7 @@ jobs:
     env:
       # On the job, which is fine here: this job runs `gh` and `jq` and
       # nothing else — no checkout, no agent.
-      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
       GH_REPO: ${{ github.repository }}
       # Whichever of the three triggers fired, the spec number ends up here.
       REQUESTED_SPEC: ${{ github.event.issue.number || inputs.spec_issue }}
@@ -278,7 +278,7 @@ jobs:
 
       - name: Read the spec
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           gh issue view "$SPEC" --json number,title,body \
@@ -307,7 +307,7 @@ jobs:
 
       - name: Write the queue as issues
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           cp "$RUNNER_TEMP/queue.json" /tmp/queue.json
@@ -398,7 +398,7 @@ jobs:
         # Moving the label first is what stops a cron tick that lands during a
         # long build from picking the same ticket up again.
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           gh label create "agent:in-progress" --color FBCA04 \
@@ -410,12 +410,12 @@ jobs:
 
       - name: Read the ticket and its spec
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           # Same filter as agent-implement.yml: a comment reaches the agent
           # only when its author has write access to this repo. The factory's
-          # own comments pass that (FACTORY_PAT posts them as you), so its
+          # own comments pass that (FACTORY_GH_TOKEN posts them as you), so its
           # status lines -- "Building", the failure that parked a ticket --
           # carry a hidden `<!-- factory:status -->` and are dropped here.
           gh issue view "$TICKET" --json number,title,body,comments \
@@ -476,7 +476,7 @@ jobs:
 
       - name: Push
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           # The token reaches git for this one push, with hooks off, so
@@ -489,11 +489,11 @@ jobs:
       - name: Open the draft PR
         id: ship
         env:
-          # One of the two hops that made FACTORY_PAT necessary: by default
+          # One of the two hops that made FACTORY_GH_TOKEN necessary: by default
           # the built-in GITHUB_TOKEN is not allowed to open a pull request,
           # so `gh pr create` with it fails. This step runs nothing the agent
           # wrote: it reads the agent's summary as text and hands it to `gh`.
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           title=$(gh issue view "$TICKET" --json title --jq .title)
@@ -519,13 +519,13 @@ jobs:
       - name: Hand the pull request to the reviewer
         if: steps.ship.outputs.shipped == 'true'
         env:
-          # The other hop that made FACTORY_PAT necessary, and the line the
+          # The other hop that made FACTORY_GH_TOKEN necessary, and the line the
           # whole chain ends on. agent-review.yml triggers on `pull_request: [labeled]`, and
           # a label applied with the built-in token does not fire a workflow —
           # GitHub suppresses that so a workflow cannot trigger itself. With
           # GITHUB_TOKEN the label lands, the run goes green, and the reviewer
           # never wakes: the last link in the chain breaks and says nothing.
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -540,7 +540,7 @@ jobs:
       - name: Close the ticket and move the queue on
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
           PR_URL: ${{ steps.ship.outputs.url }}
         run: |
           set -euo pipefail
@@ -595,7 +595,7 @@ jobs:
     steps:
       - name: Start the next ticket
         env:
-          # FACTORY_PAT, like every other call in this file — for simplicity,
+          # FACTORY_GH_TOKEN, like every other call in this file — for simplicity,
           # not because this hop needs it. `workflow_dispatch` is the one
           # event the built-in GITHUB_TOKEN *is* allowed to start (with
           # `actions: write`); it is labels and pushes it cannot. One token
@@ -603,7 +603,7 @@ jobs:
           # the draft PR and the `agent:review` label above need the PAT
           # anyway. The cost: the PAT
           # needs Actions: write for this line.
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
           GH_REPO: ${{ github.repository }}
           SPEC: ${{ needs.survey.outputs.spec }}
           REF: ${{ github.ref_name }}

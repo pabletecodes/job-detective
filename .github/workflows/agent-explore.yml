@@ -24,7 +24,7 @@ name: Agent — Explore The Tickets
 #     explore   runs the agent. The agent holds no GitHub token at all.
 #     apply     runs no agent. It checks the plan, and only then writes.
 #
-#   Read where FACTORY_PAT goes before you read anything else. It is the
+#   Read where FACTORY_GH_TOKEN goes before you read anything else. It is the
 #   enforcement, not the description. The prompt asks the agent to stay
 #   read-only. In the explore job the PAT goes to one step, the one that
 #   lists the batch, and that step runs before the agent exists and runs
@@ -66,7 +66,7 @@ name: Agent — Explore The Tickets
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
-#   secrets.FACTORY_PAT — a fine-grained personal access token on this
+#   secrets.FACTORY_GH_TOKEN — a fine-grained personal access token on this
 #     repository. Every call this workflow makes to GitHub uses it: listing
 #     the batch, posting the findings, moving the labels, closing duplicates.
 #     One hop is why it exists at all. A label applied with the built-in
@@ -102,7 +102,7 @@ jobs:
     timeout-minutes: 45
 
     permissions:
-      contents: read # the checkout. The tickets are read with FACTORY_PAT.
+      contents: read # the checkout. The tickets are read with FACTORY_GH_TOKEN.
 
     # The batch it was given, and the plan it came back with. The apply job
     # reads both.
@@ -123,7 +123,7 @@ jobs:
         id: batch
         env:
           # The PAT, before the agent exists. Nothing after this step gets it.
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           # Labels often go on several at once. Let them all land.
@@ -200,13 +200,13 @@ jobs:
     timeout-minutes: 10
 
     # No checkout and no agent, so the GITHUB_TOKEN gets nothing. This job
-    # writes with FACTORY_PAT, and it is the only job that can.
+    # writes with FACTORY_GH_TOKEN, and it is the only job that can.
     permissions: {}
 
     env:
       # On the job, which is fine here: nothing in it runs code from the repo
       # or from an agent. It reads the plan as data.
-      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
@@ -255,7 +255,7 @@ jobs:
           fi
 
       - name: Apply the plan
-        # Every label below goes on with FACTORY_PAT, and that matters for
+        # Every label below goes on with FACTORY_GH_TOKEN, and that matters for
         # `agent:implement`: a label applied by the built-in token does not
         # fire `issues: labeled`, so agent-implement.yml would never wake up
         # and the chain would end here, silently, with a green tick.
@@ -312,11 +312,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
-    # No checkout and no agent. It writes labels and comments with FACTORY_PAT.
+    # No checkout and no agent. It writes labels and comments with FACTORY_GH_TOKEN.
     permissions: {}
 
     env:
-      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
       GH_REPO: ${{ github.repository }}
       BATCH: ${{ needs.explore.outputs.batch }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}

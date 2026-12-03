@@ -37,4 +37,4 @@ Four GitHub Actions workflows run Claude on this repo's issues and pull requests
 
 The merge is always a human's. Status labels: `agent:in-progress`, `agent:blocked` (re-add the trigger label to retry) and `needs-a-human`. The workflow files' header comments explain each design choice.
 
-The workflows need two repository secrets: `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) and `FACTORY_PAT`, a fine-grained PAT on this repo with Issues, Pull requests, Contents, Workflows and Actions set to read/write.
+The workflows need two repository secrets: `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) and `FACTORY_GH_TOKEN`, a fine-grained PAT on this repo with Issues, Pull requests, Contents, Workflows and Actions set to read/write.

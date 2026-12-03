@@ -48,7 +48,7 @@ name: Agent — Review A Pull Request
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
-#   secrets.FACTORY_PAT — the factory's one token. Only the steps that call
+#   secrets.FACTORY_GH_TOKEN — the factory's one token. Only the steps that call
 #     GitHub get it; the agent's step does not. It pushes the review's
 #     commits and posts its verdict and inline comments, so it needs
 #     Contents and Pull requests: write. Keeping it out of the agent's
@@ -63,7 +63,7 @@ name: Agent — Review A Pull Request
 #
 # A CAUTION THAT COMES WITH IT
 #   `pull_request` (not `pull_request_target`), so a PR from a fork runs with
-#   a read-only token and no secrets — no FACTORY_PAT either, so the run
+#   a read-only token and no secrets — no FACTORY_GH_TOKEN either, so the run
 #   fails at its first `gh` call. That means this workflow will not review a
 #   fork PR. That is the correct trade: reviewing a stranger's code
 #   with a writable token is how a factory gets robbed.
@@ -74,7 +74,7 @@ on:
 
 # A ceiling on the GITHUB_TOKEN, which only checks the code out. Reading the
 # PR and the ticket, pushing the fixes, posting the verdict and the inline
-# comments, and marking the PR ready all go through FACTORY_PAT.
+# comments, and marking the PR ready all go through FACTORY_GH_TOKEN.
 permissions:
   contents: read # the checkout
 
@@ -107,7 +107,7 @@ jobs:
         # The trigger comes off, so putting it back on is how you retry.
         # `agent:in-progress` goes on until the run ends, however it ends.
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           # A fresh clone of this repository does not have these labels yet.
           gh label create "agent:in-progress" --color FBCA04 \
@@ -129,7 +129,7 @@ jobs:
 
       - name: Collect the three primary sources
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -188,7 +188,7 @@ jobs:
       - name: Push the review's fixes
         id: push
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           if [ -n "$(git status --porcelain)" ]; then
@@ -223,7 +223,7 @@ jobs:
         id: fallback
         if: steps.push.outputs.fallback == 'true'
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           {
@@ -245,7 +245,7 @@ jobs:
       - name: Post the verdict on the pull request
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
         run: |
@@ -275,7 +275,7 @@ jobs:
         # the push was rejected. review.ts already dropped every comment
         # outside the diff, because GitHub rejects the whole review for one.
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
           TARGET: ${{ steps.fallback.outputs.number || github.event.pull_request.number }}
         run: |
           set -euo pipefail
@@ -295,7 +295,7 @@ jobs:
         # matter. This step runs nothing the agent or the PR wrote: it reads
         # the verdict as text and calls `gh`.
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: |
           set -euo pipefail
           if grep -q '## Standards:' /tmp/review-verdict.md; then
@@ -309,11 +309,11 @@ jobs:
         # a person has to choose between the two PRs.
         if: failure() || steps.push.outputs.fallback == 'true'
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
 
       - name: Always remove in-progress
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
