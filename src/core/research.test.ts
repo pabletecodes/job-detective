@@ -499,6 +499,29 @@ describe("research", () => {
       ]);
     });
 
+    it.each([
+      ["a blank name", "  "],
+      ["a name found only inside another name", "Ana Gil"],
+    ])("drops a Contact with %s", async (_case, name) => {
+      const source = pageSource("Acme Payments — our team. Susana Gil, Staff Engineer.");
+      const { ctx } = setup([submit(withPeople([{ ...lucia, name }]))], { sources: [source] });
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.people).toEqual([]);
+    });
+
+    it("no longer proposes a dropped Contact as the first to write to", async () => {
+      const invented = { ...lucia, name: "Pedro Invented" };
+      const submitted = { ...withPeople([invented]), outreach: { ...report.outreach, firstContact: "Pedro Invented" } };
+      const { ctx } = setup([submit(submitted)]);
+
+      const result = await research(input, ctx);
+
+      expect(result.report?.outreach).not.toHaveProperty("firstContact");
+      expect(result.report?.outreach.angle).toBe(report.outreach.angle);
+    });
+
     it("doesn't take the agent's word that it fetched a page the run never fetched", async () => {
       const claimed = {
         ...lucia,

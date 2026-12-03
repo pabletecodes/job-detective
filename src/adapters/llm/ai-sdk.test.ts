@@ -48,7 +48,8 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
   );
 
   // Nothing this run read names the Contacts, so Verify Contacts drops them; the rest is the agent's Report.
-  expect(result.report).toEqual({ ...report, people: [] });
+  const { firstContact: _dropped, ...outreach } = report.outreach;
+  expect(result.report).toEqual({ ...report, people: [], outreach });
   expect(result.meta).toMatchObject({ steps: 2, inputTokens: 2000, outputTokens: 400 });
   expect(result.meta.costUsd).toBeCloseTo(0.008, 10);
 

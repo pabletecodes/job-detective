@@ -1,5 +1,4 @@
 import type { Employer, Report, Status } from "../contract.js";
-import type { RunState } from "../run.js";
 
 const filled = (...texts: string[]) => texts.every((text) => text.trim() !== "");
 
@@ -13,18 +12,17 @@ const sections: [missing: string, present: (report: Report) => boolean][] = [
 ];
 
 // Ok needs every section of the Report and a Verified Contact. A Report from a run whose Budget ran out is Partial:
-// the agent handed it in before it was done. What makes a Report Partial, beyond the Budget, becomes an Issue.
+// the agent handed it in before it was done. Comes with the Issues that say what else made the Report Partial.
 export function decideStatus(
   employer: Employer | null,
   report: Report | null,
-  run: Pick<RunState, "issues" | "budgetRanOut">,
-): Status {
-  if (!employer || !report) return "failed";
+  budgetRanOut: boolean,
+): { status: Status; issues: string[] } {
+  if (!employer || !report) return { status: "failed", issues: [] };
   const shortfalls = sections.filter(([, present]) => !present(report)).map(([missing]) => missing);
   // With no Contacts at all, saying none is Verified adds nothing.
   if (report.people.length > 0 && !report.people.some((contact) => contact.verification === "verified")) {
     shortfalls.push("No Contact could be Verified.");
   }
-  run.issues.push(...shortfalls);
-  return run.budgetRanOut || shortfalls.length > 0 ? "partial" : "ok";
+  return { status: budgetRanOut || shortfalls.length > 0 ? "partial" : "ok", issues: shortfalls };
 }
