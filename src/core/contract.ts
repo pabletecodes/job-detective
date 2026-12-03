@@ -170,6 +170,8 @@ export const AgentEvent = z.discriminatedUnion("type", [
     ok: z.boolean(),
     // Why the call failed, as sent back to the agent.
     error: z.string().optional(),
+    // What a successful web tool returned, in a few words, such as "5 hits".
+    summary: z.string().optional(),
     durationMs: z.number().int().nonnegative(),
   }),
   event("verification", {

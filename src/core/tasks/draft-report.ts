@@ -108,6 +108,7 @@ export async function draftReport(
     for (const call of reply.toolCalls) {
       const toolStartedAt = Date.now();
       let error: string | undefined;
+      let summary: string | undefined;
       let output = "Report received.";
       const webTool = offered.find((t) => t.name === call.name);
       if (call.name === submitReportTool.name) {
@@ -116,7 +117,7 @@ export async function draftReport(
         else error = `Invalid Report:\n${z.prettifyError(parsed.error)}`;
       } else if (webTool) {
         try {
-          output = await webTool.run(call.input);
+          ({ output, summary } = await webTool.run(call.input));
         } catch (failure) {
           error = messageOf(failure);
         }
@@ -131,6 +132,7 @@ export async function draftReport(
         input: call.input,
         ok,
         ...(error !== undefined && { error }),
+        ...(summary !== undefined && { summary }),
         durationMs: elapsedSince(toolStartedAt),
       });
       results.push({ toolCallId: call.id, toolName: call.name, output: error ?? output });

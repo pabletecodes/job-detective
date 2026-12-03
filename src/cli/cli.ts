@@ -67,6 +67,14 @@ const indent = (text: string) => text.replace(/^/gm, "    ");
 
 const cost = (usd: number | null) => (usd === null ? "unknown cost" : `$${usd.toFixed(4)}`);
 
+// What a web tool was asked for: the search query or the page URL. Other tools' input is too long to print.
+function lookedFor(input: unknown): string {
+  if (typeof input !== "object" || input === null) return "";
+  if ("query" in input && typeof input.query === "string") return `"${input.query}"`;
+  if ("url" in input && typeof input.url === "string") return input.url;
+  return "";
+}
+
 // One line of progress per Trace event.
 function formatEvent(event: AgentEvent): string {
   const time = event.ts.slice(11, 19);
@@ -77,8 +85,11 @@ function formatEvent(event: AgentEvent): string {
       return `${time} source ${event.source}: ${event.findings} Findings in ${event.durationMs}ms${event.issue ? ` (${event.issue})` : ""}`;
     case "llm_call":
       return `${time} step ${event.step}: LLM call, ${event.inputTokens} in / ${event.outputTokens} out tokens, ${cost(event.costUsd)}`;
-    case "tool_call":
-      return `${time} step ${event.step}: ${event.tool} ${event.ok ? "ok" : "failed"}${event.error ? `\n${indent(event.error)}` : ""}`;
+    case "tool_call": {
+      const call = [event.tool, lookedFor(event.input)].filter(Boolean).join(" ");
+      const outcome = !event.ok ? "failed" : event.summary ? `→ ${event.summary}` : "ok";
+      return `${time} step ${event.step}: ${call} ${outcome}${event.error ? `\n${indent(event.error)}` : ""}`;
+    }
     case "verification":
       return `${time} ${event.contact}: ${event.outcome}${event.reason ? ` (${event.reason})` : ""}`;
     case "budget_hit":

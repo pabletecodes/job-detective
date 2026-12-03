@@ -3,8 +3,9 @@ import type { ToolSpec } from "./llm.js";
 import type { RunState } from "./run.js";
 import type { PageFetcher, SearchProvider } from "./web.js";
 
-// A tool the agent researches with. `run` throws an Error whose message goes back to the agent.
-export type WebTool = ToolSpec & { run(input: unknown): Promise<string> };
+// A tool the agent researches with. `run` gives the output for the agent and a few words on it for the Trace,
+// or throws an Error whose message goes back to the agent.
+export type WebTool = ToolSpec & { run(input: unknown): Promise<{ output: string; summary: string }> };
 
 const WebSearchInput = z.object({
   query: z.string().min(1),
@@ -42,8 +43,9 @@ export function webTools(
         const { query, maxResults } = parseInput(WebSearchInput, input);
         const hits = await deps.search.search(query, { maxResults });
         run.searchHits.push(...hits);
-        if (hits.length === 0) return `No results for "${query}".`;
-        return hits.map((hit) => `${hit.title}\n${hit.url}\n${hit.snippet}`).join("\n\n");
+        const summary = `${hits.length} ${hits.length === 1 ? "hit" : "hits"}`;
+        if (hits.length === 0) return { output: `No results for "${query}".`, summary };
+        return { output: hits.map((hit) => `${hit.title}\n${hit.url}\n${hit.snippet}`).join("\n\n"), summary };
       },
     },
     {
@@ -54,7 +56,9 @@ export function webTools(
         run.fetchedPages.push(page);
         const header = [`URL: ${page.url}`, `Title: ${page.title ?? "(none)"}`];
         if (page.truncated) header.push("The text was truncated; the rest of the page is not shown.");
-        return `${header.join("\n")}\n\n${page.text}`;
+        const summary = [`"${page.title ?? "(no title)"}"`, `${page.text.length} chars`];
+        if (page.truncated) summary.push("truncated");
+        return { output: `${header.join("\n")}\n\n${page.text}`, summary: summary.join(", ") };
       },
     },
   ];

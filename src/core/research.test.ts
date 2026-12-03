@@ -339,8 +339,20 @@ describe("research", () => {
         ],
       });
       expect(events.filter((e) => e.type === "tool_call")).toEqual([
-        expect.objectContaining({ step: 1, tool: "web_search", input: { query: "Acme Payments engineering team" }, ok: true }),
-        expect.objectContaining({ step: 2, tool: "web_fetch", input: { url: teamPage }, ok: true }),
+        expect.objectContaining({
+          step: 1,
+          tool: "web_search",
+          input: { query: "Acme Payments engineering team" },
+          ok: true,
+          summary: "1 hit",
+        }),
+        expect.objectContaining({
+          step: 2,
+          tool: "web_fetch",
+          input: { url: teamPage },
+          ok: true,
+          summary: '"Our team", 39 chars, truncated',
+        }),
         expect.objectContaining({ step: 3, tool: "submit_report", ok: true }),
       ]);
     });
