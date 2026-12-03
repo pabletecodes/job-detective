@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readablePageFetcher } from "./readability.js";
+import { httpPageFetcher } from "./http-page-fetcher.js";
 
 const fixtures = resolve(import.meta.dirname, "../../../test/fixtures/web");
 const recorded = (file: string) => readFile(resolve(fixtures, file), "utf8");
@@ -15,10 +15,10 @@ const answering =
   async () =>
     respond();
 
-describe("readablePageFetcher", () => {
+describe("httpPageFetcher", () => {
   it("returns a page's main content as readable text, without its scripts, navigation or footer", async () => {
     const page = await recorded("acme-blog-post.html");
-    const fetcher = readablePageFetcher({ fetch: answering(() => html(page)) });
+    const fetcher = httpPageFetcher({ fetch: answering(() => html(page)) });
 
     const fetched = await fetcher.fetchPage("https://acmepayments.example/blog/settlement-event-log");
 
@@ -39,7 +39,7 @@ describe("readablePageFetcher", () => {
 
   it("keeps every person on a page that isn't an article, such as a team page", async () => {
     const page = await recorded("acme-team.html");
-    const fetcher = readablePageFetcher({ fetch: answering(() => html(page)) });
+    const fetcher = httpPageFetcher({ fetch: answering(() => html(page)) });
 
     const fetched = await fetcher.fetchPage("https://acmepayments.example/equipo");
 
@@ -55,7 +55,7 @@ describe("readablePageFetcher", () => {
     const page = await recorded("acme-blog-post.html");
     const paragraph = "<p>Settlement is a projection we can rebuild at any time from the log.</p>";
     const long = page.replace("</article>", `${paragraph.repeat(300)}</article>`);
-    const fetcher = readablePageFetcher({ fetch: answering(() => html(long)) });
+    const fetcher = httpPageFetcher({ fetch: answering(() => html(long)) });
 
     const fetched = await fetcher.fetchPage("https://acmepayments.example/blog/settlement-event-log");
 
@@ -74,7 +74,7 @@ describe("readablePageFetcher", () => {
     ["a meta tag", { "content-type": "text/html" }, '<meta charset="windows-1252">'],
   ])("reads a page in the encoding %s names", async (_case, headers, meta) => {
     const page = `<html><head>${meta}<title>Equipo</title></head><body><h3>Lucía Romero</h3><p>Diseño de pagos</p></body></html>`;
-    const fetcher = readablePageFetcher({ fetch: answering(() => new Response(Buffer.from(page, "latin1"), { headers })) });
+    const fetcher = httpPageFetcher({ fetch: answering(() => new Response(Buffer.from(page, "latin1"), { headers })) });
 
     const fetched = await fetcher.fetchPage("https://acmepayments.example/equipo");
 
@@ -82,7 +82,7 @@ describe("readablePageFetcher", () => {
   });
 
   it("returns plain text pages as they are", async () => {
-    const fetcher = readablePageFetcher({
+    const fetcher = httpPageFetcher({
       fetch: answering(() => new Response("Acme Payments\n\nWe build payments.", { headers: { "content-type": "text/plain" } })),
     });
 
@@ -120,7 +120,7 @@ describe("readablePageFetcher", () => {
       /timed out/,
     ],
   ])("throws an Error saying what went wrong when %s", async (_case, respond, message) => {
-    const fetcher = readablePageFetcher({ fetch: answering(respond) });
+    const fetcher = httpPageFetcher({ fetch: answering(respond) });
 
     const fetching = fetcher.fetchPage("https://acmepayments.example/about");
 

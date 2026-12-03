@@ -17,8 +17,8 @@ const maxChars = 8_000;
 
 const readableTypes = ["text/html", "application/xhtml+xml", "text/plain"];
 
-// A PageFetcher that cleans HTML to readable text with Readability over jsdom.
-export function readablePageFetcher({
+// A PageFetcher that downloads the page over plain HTTP and cleans it to readable text with Readability over jsdom.
+export function httpPageFetcher({
   fetch = globalThis.fetch,
 }: { fetch?: typeof globalThis.fetch } = {}): PageFetcher {
   return {

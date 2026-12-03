@@ -1,4 +1,4 @@
-import { readablePageFetcher } from "../adapters/page-fetcher/readability.js";
+import { httpPageFetcher } from "../adapters/page-fetcher/http-page-fetcher.js";
 import { searxngSearch } from "../adapters/search/searxng.js";
 import type { PageFetcher, SearchProvider } from "../core/web.js";
 
@@ -11,5 +11,5 @@ export function buildSearch(env: Record<string, string | undefined>): SearchProv
 
 // The PageFetcher. It takes no settings yet; it is built here so every entry point gets the same one.
 export function buildPageFetcher(): PageFetcher {
-  return readablePageFetcher();
+  return httpPageFetcher();
 }
