@@ -4,11 +4,14 @@ The `research` command: parses its arguments, builds the context with `src/wirin
 
 ## Running the CLI
 
+Put your settings in a `.env` file once (`cp .env.example .env`), then:
+
 ```sh
-ANTHROPIC_API_KEY=sk-ant-… LLM_MODEL=anthropic:claude-opus-5-5 \
-  npm run research -- https://jobs.ashbyhq.com/acme-payments/1234 \
+npm run research -- https://jobs.ashbyhq.com/acme-payments/1234 \
   --profile test/fixtures/profile.txt --page-text test/fixtures/job-posting.txt
 ```
+
+The settings below are read from the environment first, then from `.env` in the working directory, so `LLM_MODEL=… npm run research -- …` still overrides the file for one run. `.env` is not committed: it holds your API key.
 
 - `LLM_MODEL`: `provider:model`, one of:
   - `anthropic:<model>`, such as `anthropic:claude-opus-5-5`. Needs `ANTHROPIC_API_KEY`.

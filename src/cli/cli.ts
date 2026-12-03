@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, parseEnv } from "node:util";
 import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
 import { defaultBudget, research } from "../core/research.js";
 import { buildLLMClient } from "../wiring/llm.js";
@@ -16,7 +16,8 @@ export type CliIO = {
 };
 
 // `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json.
-export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promise<number> {
+// Settings come from the environment, then from a .env file in the working directory.
+export async function runCli(argv: string[], { env: environment, cwd, print }: CliIO): Promise<number> {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -29,6 +30,7 @@ export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promis
   }
 
   const read = (file: string) => readFile(resolve(cwd, file), "utf8");
+  const env = { ...(await readEnvFile(cwd)), ...environment };
   const input = JobInput.parse({
     jobId: jobIdFor(url),
     url,
@@ -52,6 +54,16 @@ export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promis
   for (const issue of result.issues) print(`Issue: ${issue}`);
   print(`Research Result written to ${outFile}`);
   return 0;
+}
+
+// The settings in ./.env, or none when there is no such file.
+async function readEnvFile(cwd: string): Promise<Record<string, string>> {
+  try {
+    return parseEnv(await readFile(join(cwd, ".env"), "utf8")) as Record<string, string>;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
 }
 
 // A readable, file-safe id from the Job Posting URL, such as `jobs-ashbyhq-com-acme-payments-1234`.
