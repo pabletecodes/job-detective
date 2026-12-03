@@ -1,7 +1,7 @@
 import type { AgentEvent, Profile } from "./contract.js";
 import type { LLMClient } from "./llm.js";
 import type { Source } from "./source.js";
-import type { PageFetcher, SearchProvider } from "./web.js";
+import type { JsonClient, PageFetcher, SearchProvider } from "./web.js";
 
 // The cost limit applies only while the model's cost is known.
 export type Budget = { maxSteps: number; maxCostUsd: number };
@@ -15,6 +15,7 @@ export type ResearchContext = {
   sources: Source[];
   search: SearchProvider;
   fetcher: PageFetcher;
+  http: JsonClient;
   budget: Budget;
   onEvent: (event: AgentEvent) => void;
 };

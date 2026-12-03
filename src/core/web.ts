@@ -1,5 +1,5 @@
-// Web search and fetch: for the Sources now, and for the agent's tools and domain discovery later.
-// Both throw an Error whose message says what went wrong, for the caller to turn into an Issue.
+// Web search, fetch and JSON over HTTP: for the Sources, the agent's tools and finding the Employer.
+// Each throws an Error whose message says what went wrong, for the caller to turn into an Issue.
 
 export type SearchHit = { title: string; url: string; snippet: string };
 
@@ -12,4 +12,10 @@ export type FetchedPage = { url: string; title: string | null; text: string; tru
 
 export interface PageFetcher {
   fetchPage(url: string): Promise<FetchedPage>;
+}
+
+// JSON from an HTTP API, such as an ATS's public job board. Answers other than 2xx JSON throw.
+export interface JsonClient {
+  getJson(url: string): Promise<unknown>;
+  postJson(url: string, body: unknown): Promise<unknown>;
 }

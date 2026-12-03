@@ -29,7 +29,7 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
   const result = await research(
     {
       jobId: "acme-payments-senior-backend",
-      url: "https://jobs.ashbyhq.com/acme-payments/1234",
+      url: "https://acmepayments.example/careers/senior-backend-engineer",
       pageText: "Senior Backend Engineer\nCompany: Acme Payments\nMadrid, hybrid.",
     },
     {
@@ -40,6 +40,14 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
       fetcher: {
         fetchPage: async (url) => {
           throw new Error(`No fetch in this test: ${url}`);
+        },
+      },
+      http: {
+        getJson: async (url) => {
+          throw new Error(`No HTTP in this test: ${url}`);
+        },
+        postJson: async (url) => {
+          throw new Error(`No HTTP in this test: ${url}`);
         },
       },
       budget: defaultBudget,

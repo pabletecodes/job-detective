@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import findings from "../../test/fixtures/findings.json" with { type: "json" };
+import ashbyBoard from "../../test/fixtures/ashby/n8n.job-board.json" with { type: "json" };
+import ashbyOrganization from "../../test/fixtures/ashby/n8n.organization.json" with { type: "json" };
 import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
 import { AgentEvent, Finding, type JobInput, ResearchResult } from "./contract.js";
 import { type LLMClient, type LLMReply, replayLLM } from "./llm.js";
 import { defaultBudget, research, type ResearchContext } from "./research.js";
 import type { Source } from "./source.js";
-import type { PageFetcher, SearchProvider } from "./web.js";
+import type { JsonClient, PageFetcher, SearchProvider } from "./web.js";
 
 const noSearch: SearchProvider = {
   search: async () => {
@@ -20,6 +22,15 @@ const noFetch: PageFetcher = {
   },
 };
 
+const noHttp: JsonClient = {
+  getJson: async (url) => {
+    throw new Error(`No HTTP in this test: ${url}`);
+  },
+  postJson: async (url) => {
+    throw new Error(`No HTTP in this test: ${url}`);
+  },
+};
+
 // The Contacts the agent submits by default: Lucía Romero, named on the team page the default Source reads.
 const report = { ...okResult.report, people: okResult.report.people.slice(0, 1) };
 
@@ -29,7 +40,7 @@ const teamSite: Source = { id: "companySite", provides: ["people"], run: async (
 
 const input: JobInput = {
   jobId: "acme-payments-senior-backend",
-  url: "https://jobs.ashbyhq.com/acme-payments/1234",
+  url: "https://acmepayments.example/careers/senior-backend-engineer",
   pageText: "Senior Backend Engineer at Acme Payments\nMadrid, hybrid. Payments Platform team.",
 };
 
@@ -61,6 +72,7 @@ function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
     sources: [teamSite],
     search: noSearch,
     fetcher: noFetch,
+    http: noHttp,
     budget: defaultBudget,
     onEvent: (e) => events.push(e),
     ...overrides,
@@ -628,5 +640,86 @@ describe("research", () => {
     expect(result.report).toBeNull();
     expect(result.issues).toEqual([expect.stringMatching(/company/i)]);
     expect(llm.requests).toHaveLength(0);
+  });
+
+  describe("Ashby", () => {
+    const n8nPosting = "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568";
+
+    // Answers Ashby's posting API and its job board's organization query with the recorded n8n responses.
+    function recordedAshby(): JsonClient & { urls: string[] } {
+      const urls: string[] = [];
+      return {
+        urls,
+        getJson: async (url) => {
+          urls.push(url);
+          if (url === "https://api.ashbyhq.com/posting-api/job-board/n8n") return ashbyBoard;
+          throw new Error(`GET ${url} answered 404 Not Found`);
+        },
+        postJson: async (url, body) => {
+          urls.push(url);
+          const board = (body as { variables?: { organizationHostedJobsPageName?: string } }).variables?.organizationHostedJobsPageName;
+          if (url.startsWith("https://jobs.ashbyhq.com/api/non-user-graphql") && board === "n8n") return ashbyOrganization;
+          throw new Error(`POST ${url} answered 404 Not Found`);
+        },
+      };
+    }
+
+    const employerIn = (llm: ReturnType<typeof replayLLM>) => {
+      const text = llm.requests[0]?.messages[0]?.role === "user" ? llm.requests[0].messages[0].text : "";
+      return JSON.parse(/Employer:\n(\{[\s\S]*?\n\})/.exec(text)?.[1] ?? "null");
+    };
+
+    it("identifies the Employer from Ashby's API given only the posting URL, with the domain from the board's homepage link", async () => {
+      const { ctx, llm } = setup([submit(report)], { http: recordedAshby() });
+
+      const result = await research({ ...input, url: n8nPosting, pageText: undefined }, ctx);
+
+      expect(result.report).not.toBeNull();
+      expect(result.issues).not.toContainEqual(expect.stringMatching(/Ashby|which company/));
+      expect(employerIn(llm)).toEqual({
+        company: "n8n",
+        domain: "n8n.io",
+        role: "Senior Product Engineer (TS/NodeJS/Vue)",
+        team: "Engineering",
+      });
+    });
+
+    it.each([
+      ["Ashby answers 404 for the job board", "https://jobs.ashbyhq.com/acme-payments/1234", /404 Not Found/],
+      ["the job board doesn't list the posting", "https://jobs.ashbyhq.com/n8n/0000-closed", /doesn't list posting 0000-closed/],
+    ])("falls back to the page text with an Issue when %s", async (_case, url, why) => {
+      const { ctx, llm } = setup([submit(report)], { http: recordedAshby() });
+
+      const result = await research({ ...input, url }, ctx);
+
+      expect(result.status).toBe("ok");
+      expect(result.issues).toContainEqual(expect.stringMatching(new RegExp(`Ashby.*${why.source}.*page text instead`)));
+      expect(employerIn(llm)).toEqual({ company: "Acme Payments", role: "Senior Backend Engineer" });
+    });
+
+    it("is Failed, without calling the LLM, with an Issue for each route when neither Ashby nor the page text gives the Employer", async () => {
+      const { ctx, llm } = setup([submit(report)], { http: recordedAshby() });
+
+      const result = await research({ ...input, url: "https://jobs.ashbyhq.com/acme-payments/1234", pageText: undefined }, ctx);
+
+      expect(result.status).toBe("failed");
+      expect(result.issues).toEqual([
+        expect.stringMatching(/^Couldn't read the Job Posting from Ashby: .*404 Not Found/),
+        "Couldn't tell which company the Job Posting is for without page text.",
+      ]);
+      expect(llm.requests).toHaveLength(0);
+    });
+
+    it("leaves the domain empty, with an Issue, when the Ashby board has no homepage link", async () => {
+      const ashby = recordedAshby();
+      const noHomepage = { data: { organization: { ...ashbyOrganization.data.organization, publicWebsite: null } } };
+      const http = { ...ashby, postJson: async () => noHomepage };
+      const { ctx, llm } = setup([submit(report)], { http });
+
+      const result = await research({ ...input, url: n8nPosting, pageText: undefined }, ctx);
+
+      expect(employerIn(llm)).toEqual({ company: "n8n", role: "Senior Product Engineer (TS/NodeJS/Vue)", team: "Engineering" });
+      expect(result.issues).toContainEqual("Ashby gives no homepage link for n8n, so its domain is unknown.");
+    });
   });
 });

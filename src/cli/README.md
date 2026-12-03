@@ -10,6 +10,8 @@ ANTHROPIC_API_KEY=sk-ant-… LLM_MODEL=anthropic:claude-opus-5-5 \
   --profile test/fixtures/profile.txt --page-text test/fixtures/job-posting.txt
 ```
 
+An Ashby posting URL (`https://jobs.ashbyhq.com/<board>/<posting>`) is enough on its own: the company, role, team and domain come from Ashby's public API. Any other URL needs `--page-text`, the posting's text pasted into a file. When Ashby can't be read, the run falls back to `--page-text` with an Issue.
+
 - `LLM_MODEL`: `provider:model`, one of:
   - `anthropic:<model>`, such as `anthropic:claude-opus-5-5`. Needs `ANTHROPIC_API_KEY`.
   - `ollama:<model>`, such as `ollama:qwen3:8b`, with a tool-calling model. Talks to `http://localhost:11434/v1` unless `LLM_BASE_URL` says otherwise.
