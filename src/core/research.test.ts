@@ -377,6 +377,7 @@ describe("research", () => {
 
     describe("when web search keeps returning nothing", () => {
       const emptyIssue = "Web search returned nothing for the last 3 searches; SearXNG may be rate-limited.";
+      const hit = { title: "Acme Payments team", url: "https://acme-payments.example/team", snippet: "Our team" };
       const searching = (n: number) => callTool("web_search", { query: `Acme Payments query ${n}` }, `call-${n}`);
       const searchOutput = (llm: { requests: { messages: unknown[] }[] }, n: number) => {
         const message = llm.requests[n]?.messages.at(-1) as { results: { output: string }[] };
@@ -397,7 +398,6 @@ describe("research", () => {
 
       it("starts the count over after a search with hits", async () => {
         const replies = [searching(1), searching(2), searching(3), searching(4), searching(5), submit(report, "call-6")];
-        const hit = { title: "Acme Payments team", url: "https://acme-payments.example/team", snippet: "Our team" };
         const search: SearchProvider = { search: async (query) => (query.endsWith(" 3") ? [hit] : []) };
         const { ctx, llm } = setup(replies, { search });
 
@@ -409,7 +409,6 @@ describe("research", () => {
 
       it("records the Issue once even when web search goes quiet a second time", async () => {
         const replies = [...[1, 2, 3, 4, 5, 6, 7].map(searching), submit(report, "call-8")];
-        const hit = { title: "Acme Payments team", url: "https://acme-payments.example/team", snippet: "Our team" };
         const search: SearchProvider = { search: async (query) => (query.endsWith(" 4") ? [hit] : []) };
         const { ctx, llm } = setup(replies, { search });
 

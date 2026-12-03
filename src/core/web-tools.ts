@@ -37,6 +37,7 @@ export function webTools(
   run: Pick<RunState, "fetchedPages" | "searchHits" | "issues">,
 ): WebTool[] {
   let emptySearches = 0;
+  let issueRecorded = false;
   return [
     {
       ...toolSpec(
@@ -53,7 +54,10 @@ export function webTools(
           emptySearches++;
           if (emptySearches < emptySearchesToGiveUp) return { output: `No results for "${query}".`, summary };
           const issue = `Web search returned nothing for the last ${emptySearches} searches; SearXNG may be rate-limited.`;
-          if (emptySearches === emptySearchesToGiveUp && !run.issues.includes(issue)) run.issues.push(issue);
+          if (!issueRecorded) {
+            run.issues.push(issue);
+            issueRecorded = true;
+          }
           return {
             output: `No results for "${query}". ${issue} Stop searching and work with what you have.`,
             summary,

@@ -6,7 +6,7 @@ server:
   limiter: false
 search:
   formats: [html, json]
-# By default duckduckgo is the only web search engine, and it answers with a CAPTCHA after a few searches,
+# By default the only web search engines are google cse, which answers "too many requests", and duckduckgo, which answers with a CAPTCHA after a few searches,
 # after which every search comes back empty. These are off by default but answer from a home connection.
 engines:
   - name: brave
