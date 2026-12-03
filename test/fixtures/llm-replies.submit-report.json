@@ -78,7 +78,7 @@
               "profiles": [],
               "evidence": [
                 {
-                  "source": "webSearch",
+                  "source": "web_search",
                   "url": "https://www.linkedin.com/in/daniel-ortiz-example",
                   "snippet": "Daniel Ortiz – Technical Recruiter – Acme Payments",
                   "fetched": false

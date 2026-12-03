@@ -25,7 +25,7 @@ function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
   return parsed.data;
 }
 
-// webSearch and webFetch, backed by the Research Run's search provider and page fetcher.
+// web_search and web_fetch, backed by the Research Run's search provider and page fetcher.
 // Every hit and page they return is kept on the run.
 export function webTools(
   deps: { search: SearchProvider; fetcher: PageFetcher },
@@ -34,7 +34,7 @@ export function webTools(
   return [
     {
       ...toolSpec(
-        "webSearch",
+        "web_search",
         "Search the web. Returns each hit's title, URL and snippet. A snippet is not Evidence until you fetch its page.",
         WebSearchInput,
       ),
@@ -47,7 +47,7 @@ export function webTools(
       },
     },
     {
-      ...toolSpec("webFetch", "Fetch a web page and read its cleaned text.", WebFetchInput),
+      ...toolSpec("web_fetch", "Fetch a web page and read its cleaned text.", WebFetchInput),
       async run(input) {
         const { url } = parseInput(WebFetchInput, input);
         const page = await deps.fetcher.fetchPage(url);

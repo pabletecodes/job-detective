@@ -55,8 +55,8 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
   expect(model.doGenerateCalls).toHaveLength(2);
   const [first, second] = model.doGenerateCalls;
   expect(first?.tools).toEqual([
-    expect.objectContaining({ type: "function", name: "webSearch" }),
-    expect.objectContaining({ type: "function", name: "webFetch" }),
+    expect.objectContaining({ type: "function", name: "web_search" }),
+    expect.objectContaining({ type: "function", name: "web_fetch" }),
     expect.objectContaining({ type: "function", name: "submit_report" }),
   ]);
   expect(second?.prompt.slice(-2)).toEqual([

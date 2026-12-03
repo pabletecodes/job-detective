@@ -301,10 +301,10 @@ describe("research", () => {
       fetchPage: async (url) => ({ url, title: "Our team", text: "Lucía Romero, Head of Payments Platform", truncated: true }),
     };
 
-    it("offers webSearch and webFetch next to submit_report and sends their results back to the agent", async () => {
+    it("offers web_search and web_fetch next to submit_report and sends their results back to the agent", async () => {
       const replies = [
-        callTool("webSearch", { query: "Acme Payments engineering team" }, "call-1"),
-        callTool("webFetch", { url: teamPage }, "call-2"),
+        callTool("web_search", { query: "Acme Payments engineering team" }, "call-1"),
+        callTool("web_fetch", { url: teamPage }, "call-2"),
         submit(report, "call-3"),
       ];
       const { ctx, events, llm } = setup(replies, { search, fetcher });
@@ -312,13 +312,13 @@ describe("research", () => {
       const result = await research(input, ctx);
 
       expect(result.status).toBe("ok");
-      expect(llm.requests[0]?.tools.map((t) => t.name)).toEqual(["webSearch", "webFetch", "submit_report"]);
+      expect(llm.requests[0]?.tools.map((t) => t.name)).toEqual(["web_search", "web_fetch", "submit_report"]);
       expect(llm.requests[1]?.messages.at(-1)).toMatchObject({
         role: "tool",
         results: [
           {
             toolCallId: "call-1",
-            toolName: "webSearch",
+            toolName: "web_search",
             output: expect.stringMatching(/Acme Payments team[\s\S]*acme-payments\.example\/team[\s\S]*Results for Acme Payments engineering team/),
           },
         ],
@@ -328,22 +328,22 @@ describe("research", () => {
         results: [
           {
             toolCallId: "call-2",
-            toolName: "webFetch",
+            toolName: "web_fetch",
             output: expect.stringMatching(/Our team[\s\S]*truncated[\s\S]*Lucía Romero, Head of Payments Platform/i),
           },
         ],
       });
       expect(events.filter((e) => e.type === "tool_call")).toEqual([
-        expect.objectContaining({ step: 1, tool: "webSearch", input: { query: "Acme Payments engineering team" }, ok: true }),
-        expect.objectContaining({ step: 2, tool: "webFetch", input: { url: teamPage }, ok: true }),
+        expect.objectContaining({ step: 1, tool: "web_search", input: { query: "Acme Payments engineering team" }, ok: true }),
+        expect.objectContaining({ step: 2, tool: "web_fetch", input: { url: teamPage }, ok: true }),
         expect.objectContaining({ step: 3, tool: "submit_report", ok: true }),
       ]);
     });
 
     it("sends a failing search or fetch back to the agent as that tool call's error and carries on", async () => {
       const replies = [
-        callTool("webSearch", { query: "Acme Payments team" }, "call-1"),
-        callTool("webFetch", { url: teamPage }, "call-2"),
+        callTool("web_search", { query: "Acme Payments team" }, "call-1"),
+        callTool("web_fetch", { url: teamPage }, "call-2"),
         submit(report, "call-3"),
       ];
       const { ctx, events, llm } = setup(replies); // noSearch and noFetch throw
@@ -352,8 +352,8 @@ describe("research", () => {
 
       expect(result.status).toBe("ok");
       const [searched, fetched] = events.filter((e) => e.type === "tool_call");
-      expect(searched).toMatchObject({ tool: "webSearch", ok: false, error: expect.stringContaining("No search in this test") });
-      expect(fetched).toMatchObject({ tool: "webFetch", ok: false, error: expect.stringContaining(`No fetch in this test: ${teamPage}`) });
+      expect(searched).toMatchObject({ tool: "web_search", ok: false, error: expect.stringContaining("No search in this test") });
+      expect(fetched).toMatchObject({ tool: "web_fetch", ok: false, error: expect.stringContaining(`No fetch in this test: ${teamPage}`) });
       expect(llm.requests[1]?.messages.at(-1)).toMatchObject({ role: "tool", results: [{ output: searched?.error }] });
       expect(llm.requests[2]?.messages.at(-1)).toMatchObject({ role: "tool", results: [{ output: fetched?.error }] });
     });
@@ -361,7 +361,7 @@ describe("research", () => {
 
   describe("Budget", () => {
     const search: SearchProvider = { search: async () => [] };
-    const searching = (id: string) => callTool("webSearch", { query: "Acme Payments team" }, id);
+    const searching = (id: string) => callTool("web_search", { query: "Acme Payments team" }, id);
 
     it("offers only submit_report on the last Step, asks for the Report, and keeps a Report submitted then as Partial", async () => {
       const replies = [searching("call-1"), searching("call-2"), submit(report, "call-3")];
@@ -374,8 +374,8 @@ describe("research", () => {
       expect(result.report).toEqual(report);
       expect(result.issues).toEqual([expect.stringMatching(/Budget ran out/)]);
       expect(llm.requests.map((r) => r.tools.map((t) => t.name))).toEqual([
-        ["webSearch", "webFetch", "submit_report"],
-        ["webSearch", "webFetch", "submit_report"],
+        ["web_search", "web_fetch", "submit_report"],
+        ["web_search", "web_fetch", "submit_report"],
         ["submit_report"],
       ]);
       expect(llm.requests[2]?.messages.at(-1)).toMatchObject({ role: "user", text: expect.stringMatching(/submit_report/) });
@@ -399,7 +399,7 @@ describe("research", () => {
       expect(events.filter((e) => e.type === "budget_hit")).toEqual([
         expect.objectContaining({ exceeded: "cost", steps: 3, costUsd: expect.closeTo(0.012, 10) }),
       ]);
-      expect(events.filter((e) => e.type === "tool_call").at(-1)).toMatchObject({ step: 3, tool: "webSearch", ok: false });
+      expect(events.filter((e) => e.type === "tool_call").at(-1)).toMatchObject({ step: 3, tool: "web_search", ok: false });
     });
 
     it("applies only the step limit when the model's cost is unknown", async () => {

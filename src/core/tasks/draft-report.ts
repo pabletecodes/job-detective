@@ -13,8 +13,8 @@ function systemPrompt(profile: Profile): string {
   return `You research a Job Posting for a job seeker and write a Report: the role, the company, the Contacts worth reaching out to, and the Outreach.
 
 How to research:
-- Look for the Contacts: the hiring manager, the team lead, members of the team and the recruiter. Search for them with webSearch, for example on the company's site, its team or blog pages, LinkedIn or GitHub.
-- A search snippet only points at a page. Fetch the page with webFetch before relying on what it says.
+- Look for the Contacts: the hiring manager, the team lead, members of the team and the recruiter. Search for them with web_search, for example on the company's site, its team or blog pages, LinkedIn or GitHub.
+- A search snippet only points at a page. Fetch the page with web_fetch before relying on what it says.
 - Your Budget of Steps and money is limited. Don't fetch the same page twice, and stop researching once you have what the Report needs.
 
 Rules:
