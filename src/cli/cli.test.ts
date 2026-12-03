@@ -9,6 +9,10 @@ import { runCli } from "./cli.js";
 
 const fixtures = resolve(import.meta.dirname, "../../test/fixtures");
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 it("research <url> with the fake LLM writes the Research Result JSON to ./out and prints progress", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "job-detective-cli-"));
   const lines: string[] = [];
@@ -92,10 +96,6 @@ it("prints what each web_search looked for and what it found", async () => {
   }
 
   expect(lines.join("\n")).toMatch(/step 1: web_search "Acme Payments engineering team" → 3 hits$/m);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 it("research <ashby url> needs no page text: it reads the Employer from Ashby over HTTP", async () => {

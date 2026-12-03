@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Employer } from "../contract.js";
 import { messageOf } from "../run.js";
 import type { JsonClient } from "../web.js";
 
@@ -29,11 +30,9 @@ const organizationQuery = `query ApiOrganizationFromHostedJobsPageName($organiza
   organization: organizationFromHostedJobsPageName(organizationHostedJobsPageName: $organizationHostedJobsPageName, searchContext: $searchContext) { name publicWebsite }
 }`;
 
-export type AshbyEmployer = { company: string; homepage: string | null; role: string; team: string | null };
-
-// The company, its homepage and the role and team, as the Ashby job board states them.
+// The Employer as the Ashby job board states it, with the domain from the board's homepage link, if it has one.
 // Throws an Error saying why when Ashby can't be reached, or doesn't list the board or the posting.
-export async function ashbyEmployer({ board, postingId }: AshbyPosting, http: JsonClient): Promise<AshbyEmployer> {
+export async function ashbyEmployer({ board, postingId }: AshbyPosting, http: JsonClient): Promise<Employer> {
   const fail = (why: string) => new Error(`Couldn't read the Job Posting from Ashby: ${why}`);
   const ask = async <T>(what: string, schema: z.ZodType<T>, call: () => Promise<unknown>): Promise<T> => {
     let answer: unknown;
@@ -61,10 +60,17 @@ export async function ashbyEmployer({ board, postingId }: AshbyPosting, http: Js
   const job = jobs.find((j) => j.id === postingId);
   if (!job) throw fail(`the "${board}" job board doesn't list posting ${postingId}; it may be closed`);
 
-  return {
-    company: data.organization.name,
-    homepage: data.organization.publicWebsite || null,
-    role: job.title,
-    team: job.team || job.department || null,
-  };
+  const domain = domainOf(data.organization.publicWebsite);
+  const team = job.team || job.department;
+  return { company: data.organization.name, ...(domain && { domain }), role: job.title, ...(team && { team }) };
+}
+
+// The host a homepage link points at, without "www.", such as `n8n.io`.
+function domainOf(homepage: string | null | undefined): string | null {
+  if (!homepage) return null;
+  try {
+    return new URL(homepage).hostname.replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
 }

@@ -9,15 +9,9 @@ export async function findEmployer(input: JobInput, http: JsonClient, run: RunSt
   const posting = ashbyPostingAt(input.url);
   if (posting) {
     try {
-      const found = await ashbyEmployer(posting, http);
-      const domain = found.homepage ? domainOf(found.homepage) : null;
-      if (!domain) run.issues.push(`Ashby gives no homepage link for ${found.company}, so its domain is unknown.`);
-      return {
-        company: found.company,
-        ...(domain && { domain }),
-        role: found.role,
-        ...(found.team && { team: found.team }),
-      };
+      const employer = await ashbyEmployer(posting, http);
+      if (!employer.domain) run.issues.push(`Ashby gives no homepage link for ${employer.company}, so its domain is unknown.`);
+      return employer;
     } catch (error) {
       run.issues.push(`${messageOf(error)}. Reading its page text instead.`);
     }
@@ -29,15 +23,6 @@ export async function findEmployer(input: JobInput, http: JsonClient, run: RunSt
     run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
   }
   return employer;
-}
-
-// The host a homepage link points at, without "www.", such as `n8n.io`.
-function domainOf(homepage: string): string | null {
-  try {
-    return new URL(homepage).hostname.replace(/^www\./, "") || null;
-  } catch {
-    return null;
-  }
 }
 
 function fromPageText(pageText: string): Employer | null {
