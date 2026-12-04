@@ -18,7 +18,7 @@ export function resultPage(result: ResearchResult): string {
 <main>
 <header class="hero">
   <div class="hero-top">
-    <p class="eyebrow">Research Result</p>
+    <div class="eyebrow">Research Result ${runDetails(result.meta)}</div>
     <span class="status status-${result.status}">${statusLabel[result.status]}</span>
   </div>
   <h1>${escape(report ? report.role.title : "No Report was produced")}</h1>
@@ -26,7 +26,6 @@ export function resultPage(result: ResearchResult): string {
 </header>
 ${issues(result.issues)}
 ${report ? reportSections(report) : ""}
-${metaFooter(result.meta)}
 </main>
 <script>
 document.querySelectorAll("[data-copy]").forEach((button) => {
@@ -36,6 +35,9 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     setTimeout(() => (button.textContent = "Copy"), 1500);
   });
 });
+const runInfo = document.querySelector(".run-info");
+document.addEventListener("click", (event) => { if (!runInfo.contains(event.target)) runInfo.open = false; });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") runInfo.open = false; });
 </script>
 </body>
 </html>
@@ -198,9 +200,15 @@ function outreach({ firstContact, angle, draftMessage }: Report["outreach"], peo
   );
 }
 
-function metaFooter(meta: ResearchResult["meta"]): string {
-  return `<footer>
+const infoIcon = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+  <circle cx="8" cy="8" r="6.75"/><path d="M8 7.25v4"/><circle cx="8" cy="4.75" r="0.5" fill="currentColor" stroke="none"/></svg>`;
+
+// How the Research Run went, behind an info icon next to the heading.
+function runDetails(meta: ResearchResult["meta"]): string {
+  return `<details class="run-info">
+  <summary aria-label="About this Research Run">${infoIcon}</summary>
   ${facts([
+    ["Job", meta.jobId],
     ["Model", meta.model],
     ["Steps", String(meta.steps)],
     ["Tokens", `${meta.inputTokens.toLocaleString("en")} in / ${meta.outputTokens.toLocaleString("en")} out`],
@@ -208,7 +216,7 @@ function metaFooter(meta: ResearchResult["meta"]): string {
     ["Duration", `${(meta.durationMs / 1000).toFixed(1)}s`],
     ["Sources", meta.sources.join(", ") || "none"],
   ])}
-</footer>`;
+</details>`;
 }
 
 const section = (heading: string, body: string, count?: number) =>
@@ -357,8 +365,17 @@ blockquote { margin: 6px 0 0; padding: 4px 12px; border-left: 3px solid var(--li
   background: var(--card); color: var(--text); cursor: pointer; }
 .draft button:hover { border-color: var(--accent); color: var(--accent); }
 
-footer .facts { justify-content: center; border: none; font-size: 0.85rem; color: var(--muted); }
-footer .facts dd { font-weight: 500; }
+.eyebrow { display: flex; align-items: center; gap: 8px; }
+.run-info { position: relative; display: flex; margin: 0; }
+.run-info svg { display: block; }
+.run-info summary { list-style: none; display: flex; cursor: pointer; color: var(--muted); }
+.run-info summary::-webkit-details-marker { display: none; }
+.run-info summary:hover, .run-info[open] summary { color: var(--accent); }
+.run-info .facts { position: absolute; top: 28px; left: -12px; z-index: 1; display: grid; gap: 6px; margin: 0; padding: 14px 16px;
+  min-width: 280px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  text-transform: none; letter-spacing: normal; font-size: 0.85rem; color: var(--text); }
+.run-info .facts div { display: flex; justify-content: space-between; gap: 24px; }
+.run-info .facts dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 
 @media (max-width: 560px) {
   section, .hero { padding: 20px; }
