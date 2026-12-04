@@ -88,6 +88,14 @@ _Avoid_: Incomplete, degraded
 A **Status** meaning no usable **Report** was produced.
 _Avoid_: Error
 
+**Running**:
+Said of a **Research Run** the server is still running, before it has a **Research Result**.
+_Avoid_: Pending, in progress
+
+**Interrupted**:
+Said of a **Research Run** that has no **Research Result** and that the server is no longer running, because the server stopped.
+_Avoid_: Crashed, aborted, stale
+
 **Contact**:
 A real person at the **Employer** worth reaching out to, such as the hiring manager, a team lead, a team member or the recruiter.
 _Avoid_: Lead, candidate, people, person
@@ -109,3 +117,9 @@ _Avoid_: Pitch, approach, cold message
 **Trace**:
 The step-by-step record of what a **Research Run** did.
 _Avoid_: Log, history
+
+### Tracking
+
+**Opportunity**:
+A **Job Posting** the job seeker is considering, together with its **Research Runs**. Later, also how far they've got with it.
+_Avoid_: Application, lead, job
