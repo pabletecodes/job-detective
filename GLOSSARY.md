@@ -109,3 +109,9 @@ _Avoid_: Pitch, approach, cold message
 **Trace**:
 The step-by-step record of what a **Research Run** did.
 _Avoid_: Log, history
+
+### Tracking
+
+**Opportunity**:
+A **Job Posting** the job seeker is considering, together with its **Research Runs**. Later, also how far they've got with it.
+_Avoid_: Application, lead, job
