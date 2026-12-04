@@ -54,8 +54,8 @@ function ReportView({ report }: { report: Report }) {
       <Header report={report} />
       <Company company={report.company} />
       <Role role={report.role} />
-      <Contacts people={report.people} firstContact={report.outreach.firstContact} />
-      <Outreach outreach={report.outreach} people={report.people} />
+      <Contacts contacts={report.people} firstContact={report.outreach.firstContact} />
+      <Outreach outreach={report.outreach} contacts={report.people} />
     </>
   );
 }
@@ -184,15 +184,15 @@ const kindLabel: Record<Contact["kind"], string> = {
   other: "Other",
 };
 
-function Contacts({ people, firstContact }: { people: Contact[]; firstContact: string | undefined }) {
+function Contacts({ contacts, firstContact }: { contacts: Contact[]; firstContact: string | undefined }) {
   return (
-    <Section title="Contacts" count={people.length}>
-      {people.length === 0 ? (
+    <Section title="Contacts" count={contacts.length}>
+      {contacts.length === 0 ? (
         <p className="text-muted-foreground">No Contacts were found.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {people.map((person, i) => (
-            <ContactCard key={i} person={person} writeFirst={person.name === firstContact} />
+          {contacts.map((contact, i) => (
+            <ContactCard key={i} contact={contact} writeFirst={contact.name === firstContact} />
           ))}
         </div>
       )}
@@ -200,40 +200,40 @@ function Contacts({ people, firstContact }: { people: Contact[]; firstContact: s
   );
 }
 
-function ContactCard({ person, writeFirst }: { person: Contact; writeFirst: boolean }) {
+function ContactCard({ contact, writeFirst }: { contact: Contact; writeFirst: boolean }) {
   return (
     <article className={cn("flex flex-col gap-3 rounded-lg border p-4", writeFirst && "border-primary")}>
       <div>
-        <h3 className="font-semibold">{person.name}</h3>
-        <p className="text-sm text-muted-foreground">{person.role}</p>
+        <h3 className="font-semibold">{contact.name}</h3>
+        <p className="text-sm text-muted-foreground">{contact.role}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {writeFirst && <Badge>Write first</Badge>}
-        <Badge variant="outline">{kindLabel[person.kind]}</Badge>
-        {person.verification && <Verification verification={person.verification} />}
-        <Badge variant="outline">{person.confidence} confidence</Badge>
+        <Badge variant="outline">{kindLabel[contact.kind]}</Badge>
+        {contact.verification && <Verification verification={contact.verification} />}
+        <Badge variant="outline">{contact.confidence} confidence</Badge>
       </div>
-      <p className="text-sm">{person.whyRelevant}</p>
-      {person.hook && (
+      <p className="text-sm">{contact.whyRelevant}</p>
+      {contact.hook && (
         <p className="text-sm">
           <strong>Hook: </strong>
-          {person.hook}
+          {contact.hook}
         </p>
       )}
-      {person.profiles.length > 0 && (
+      {contact.profiles.length > 0 && (
         <div className="flex flex-wrap gap-3 text-sm">
-          {person.profiles.map((p, i) => (
+          {contact.profiles.map((p, i) => (
             <ExternalLink key={i} href={p.url}>
               {p.network.charAt(0).toUpperCase() + p.network.slice(1)} ↗
             </ExternalLink>
           ))}
         </div>
       )}
-      {person.evidence.length > 0 && (
+      {contact.evidence.length > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">Evidence ({person.evidence.length})</summary>
+          <summary className="cursor-pointer text-muted-foreground">Evidence ({contact.evidence.length})</summary>
           <ul className="mt-2 flex flex-col gap-2">
-            {person.evidence.map((e, i) => (
+            {contact.evidence.map((e, i) => (
               <li key={i}>
                 <ExternalLink href={e.url}>{e.source}</ExternalLink>{" "}
                 <span className="text-muted-foreground">· {e.fetched ? "page read" : "search snippet only"}</span>
@@ -255,8 +255,8 @@ function Verification({ verification }: { verification: NonNullable<Contact["ver
   );
 }
 
-function Outreach({ outreach, people }: { outreach: Report["outreach"]; people: Contact[] }) {
-  const first = people.find((p) => p.name === outreach.firstContact);
+function Outreach({ outreach, contacts }: { outreach: Report["outreach"]; contacts: Contact[] }) {
+  const first = contacts.find((c) => c.name === outreach.firstContact);
   return (
     <Section title="Outreach">
       {outreach.firstContact && (
