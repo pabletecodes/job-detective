@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AgentEvent, JobInput, ResearchResult } from "../../src/core/contract.js";
-import { getOpportunity, getProfile, listOpportunities, rerun, saveProfile, type StartOutcome, startResearch } from "./opportunities";
+import { readProfile, saveProfile } from "./data-directory";
+import { getOpportunity, listOpportunities, rerun, type StartOutcome, startResearch } from "./opportunities";
 
 const fixtures = resolve(import.meta.dirname, "../../test/fixtures");
 const url = "https://acmepayments.example/careers/senior-backend-engineer";
@@ -194,8 +195,8 @@ describe("re-running an Opportunity", () => {
 
 describe("the Profile", () => {
   it("is saved and read back", async () => {
-    expect(await getProfile(dataDir)).toBeNull();
+    expect(await readProfile(dataDir)).toBeNull();
     await saveProfile(dataDir, profile);
-    expect(await getProfile(dataDir)).toBe(profile);
+    expect(await readProfile(dataDir)).toBe(profile);
   });
 });

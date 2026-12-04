@@ -15,7 +15,6 @@ import {
   type ResearchRun,
   type ResearchRunRef,
   runStartedAt,
-  saveProfile as saveProfileFile,
   writeResearchResult,
 } from "./data-directory";
 
@@ -184,13 +183,4 @@ export async function listOpportunities(dataDir: string): Promise<OpportunitySum
         date: latest?.startedAt ?? opportunity.createdAt,
       };
     });
-}
-
-// The Profile every Research Run uses, or null when the job seeker hasn't written one yet.
-export function getProfile(dataDir: string): Promise<Profile | null> {
-  return readProfile(dataDir);
-}
-
-export function saveProfile(dataDir: string, profile: string): Promise<Profile> {
-  return saveProfileFile(dataDir, profile);
 }

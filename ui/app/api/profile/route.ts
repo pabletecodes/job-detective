@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { Profile } from "../../../../src/core/contract.js";
-import { getProfile, saveProfile } from "@/service/opportunities";
+import { readProfile, saveProfile } from "@/service/data-directory";
 import { bodyOf, respond } from "../respond";
 
 // The Profile every Research Run uses; `null` when the job seeker hasn't written one yet.
 export function GET(): Promise<Response> {
-  return respond(async ({ dataDir }) => Response.json({ profile: await getProfile(dataDir) }));
+  return respond(async ({ dataDir }) => Response.json({ profile: await readProfile(dataDir) }));
 }
 
 const ProfileBody = z.object({ profile: Profile });
