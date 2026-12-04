@@ -1,11 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { ResearchRunState } from "@/service/opportunities";
 
-/**
- * Where a Research Run stands. Ok, Partial and Failed are its Research Result's Status; Running and
- * Interrupted are for a Research Run with no Research Result yet, depending on whether the server is running it.
- */
-export type ResearchRunState = "running" | "ok" | "partial" | "failed" | "interrupted";
+export type { ResearchRunState };
 
 const label: Record<ResearchRunState, string> = {
   running: "Running",

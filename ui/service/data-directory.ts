@@ -156,3 +156,8 @@ export async function listOpportunities(dataDir: string): Promise<Opportunity[]>
     .filter((o): o is Opportunity => o !== null)
     .sort((a, b) => newestFirst(a.createdAt, b.createdAt) || newestFirst(a.id, b.id));
 }
+
+// When a Research Run started, read back from its runId, as an ISO date.
+export function runStartedAt(runId: string): string {
+  return runId.replace(/^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})-(\d{3}Z).*$/, "$1:$2:$3.$4");
+}
