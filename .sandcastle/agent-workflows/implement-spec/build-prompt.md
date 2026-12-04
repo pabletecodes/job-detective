@@ -18,9 +18,9 @@ Read CODING_STANDARDS.md, GLOSSARY.md and the ADRs in docs/adr/.
   rejects a commit, fix the work and commit again. The hook stays as it is:
   no `--no-verify`, no edits to `.husky/` or `core.hooksPath`.
 - Finish with at least one commit and a clean working tree; without one, the
-  ticket is parked for a person. The workflow pushes and opens the pull
-  request.
+  ticket is parked for a person. The workflow merges your branch into the
+  spec's integration branch, which already holds the tickets before this one.
 - Leave `.github/` untouched.
 
-Write your summary to /tmp/pr-body.md: what the ticket asked for, what you
+Write your summary to /tmp/pr-body.md, for a comment on the spec's pull request: what the ticket asked for, what you
 built, what you deliberately left out.
