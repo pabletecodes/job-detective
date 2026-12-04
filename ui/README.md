@@ -22,6 +22,14 @@ This runs `next dev` with hot reload. It doesn't start SearXNG; run `npm run sea
 
 The UI reads the same `.env` at the repo root as the research command (`cp .env.example .env`), plus `DATA_DIR`: a local clone of your private data repo, where the Profile, Opportunities and Research Runs are kept as plain files. Without `DATA_DIR`, every API request answers with an error saying so. API keys stay in `.env`; the data repo holds no secrets.
 
+## The pages
+
+- `/`: the Opportunities, newest first, with each one's latest Research Run's state and date. It refetches about every 3 seconds while a Research Run is Running, and warns when web search is unreachable. "New research" opens the modal: the URL, the posting's text (needed unless the URL is an Ashby posting) and Extra Context.
+- `/opportunities/:id`: the latest Research Run's Report, its earlier Research Runs, and Re-run, which opens the same modal pre-filled with that run's input.
+- `/profile`: one text box that saves the Profile.
+
+The pages are client components that call the JSON API through `lib/research-api-client.ts`, with TanStack Query.
+
 ## The JSON API
 
 Route handlers in `app/api/` only parse the request with zod, call a function in `service/` and shape the response. Errors answer `{ error }`: 400 for a bad request, 500 for a missing setting or anything else.
