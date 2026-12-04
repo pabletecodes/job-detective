@@ -1,10 +1,7 @@
 import { isProbablyReaderable, Readability } from "@mozilla/readability";
 import { JSDOM, VirtualConsole } from "jsdom";
 import type { FetchedPage, PageFetcher } from "../../core/web.js";
-import { describeFetchError, fetchOrFail, statusOf } from "../http.js";
-
-// Says who is fetching: some sites refuse requests that carry no user agent.
-const userAgent = "Mozilla/5.0 (compatible; JobDetective/0.1; +https://github.com/pabletecodes/job-detective)";
+import { describeFetchError, fetchOrFail, statusOf, userAgent } from "../http.js";
 
 const blockElements = "address, article, aside, blockquote, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, li, main, nav, ol, p, pre, section, table, td, th, tr, ul";
 

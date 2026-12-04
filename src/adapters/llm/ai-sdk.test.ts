@@ -29,7 +29,7 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
   const result = await research(
     {
       jobId: "acme-payments-senior-backend",
-      url: "https://jobs.ashbyhq.com/acme-payments/1234",
+      url: "https://acmepayments.example/careers/senior-backend-engineer",
       pageText: "Senior Backend Engineer\nCompany: Acme Payments\nMadrid, hybrid.",
     },
     {
@@ -42,19 +42,32 @@ it("hands every tool call back to the agent loop, one model call per Step", asyn
           throw new Error(`No fetch in this test: ${url}`);
         },
       },
+      http: {
+        getJson: async (url) => {
+          throw new Error(`No HTTP in this test: ${url}`);
+        },
+        postJson: async (url) => {
+          throw new Error(`No HTTP in this test: ${url}`);
+        },
+      },
       budget: defaultBudget,
       onEvent: () => {},
     },
   );
 
-  expect(result.status).toBe("ok");
-  expect(result.report).toEqual(report);
+  // Nothing this run read names the Contacts, so Verify Contacts drops them; the rest is the agent's Report.
+  const { firstContact: _dropped, ...outreach } = report.outreach;
+  expect(result.report).toEqual({ ...report, people: [], outreach });
   expect(result.meta).toMatchObject({ steps: 2, inputTokens: 2000, outputTokens: 400 });
   expect(result.meta.costUsd).toBeCloseTo(0.008, 10);
 
   expect(model.doGenerateCalls).toHaveLength(2);
   const [first, second] = model.doGenerateCalls;
-  expect(first?.tools).toEqual([expect.objectContaining({ type: "function", name: "submit_report" })]);
+  expect(first?.tools).toEqual([
+    expect.objectContaining({ type: "function", name: "web_search" }),
+    expect.objectContaining({ type: "function", name: "web_fetch" }),
+    expect.objectContaining({ type: "function", name: "submit_report" }),
+  ]);
   expect(second?.prompt.slice(-2)).toEqual([
     expect.objectContaining({
       role: "assistant",

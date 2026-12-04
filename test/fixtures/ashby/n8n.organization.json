@@ -1,0 +1,9 @@
+{
+    "data": {
+        "organization": {
+            "name": "n8n",
+            "publicWebsite": "https://n8n.io/",
+            "hostedJobsPageSlug": "n8n"
+        }
+    }
+}

@@ -1,11 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { parseArgs, parseEnv } from "node:util";
+import { parseArgs } from "node:util";
 import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
 import { defaultBudget, research } from "../core/research.js";
 import { buildLLMClient } from "../wiring/llm.js";
+import { readSettings } from "../wiring/settings.js";
 import { selectSources } from "../wiring/sources.js";
-import { buildPageFetcher, buildSearch } from "../wiring/web.js";
+import { buildJsonClient, buildPageFetcher, buildSearch } from "../wiring/web.js";
+import { resultPage } from "./result-page.js";
 
 const usage = "Usage: research <url> --profile <file> [--page-text <file>]";
 
@@ -13,11 +15,14 @@ export type CliIO = {
   env: Record<string, string | undefined>;
   cwd: string;
   print: (line: string) => void;
+  // Shows the Research Result's page to the job seeker, such as in their browser.
+  openPage?: (file: string) => void;
 };
 
-// `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json.
+// `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json, and as a page to ./out/<jobId>.html.
 // Settings come from the environment, then from a .env file in the working directory.
-export async function runCli(argv: string[], { env: environment, cwd, print }: CliIO): Promise<number> {
+export async function runCli(argv: string[], { env: environment, cwd, print, openPage }: CliIO): Promise<number> {
+  const env = await readSettings(environment, cwd);
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -30,7 +35,6 @@ export async function runCli(argv: string[], { env: environment, cwd, print }: C
   }
 
   const read = (file: string) => readFile(resolve(cwd, file), "utf8");
-  const env = { ...(await readEnvFile(cwd)), ...environment };
   const input = JobInput.parse({
     jobId: jobIdFor(url),
     url,
@@ -43,27 +47,22 @@ export async function runCli(argv: string[], { env: environment, cwd, print }: C
     sources: selectSources(env.SOURCES),
     search: buildSearch(env),
     fetcher: buildPageFetcher(),
+    http: buildJsonClient(),
     budget: defaultBudget,
     onEvent: (event) => print(formatEvent(event)),
   });
 
   const outDir = join(cwd, "out");
   const outFile = join(outDir, `${input.jobId}.json`);
+  const pageFile = join(outDir, `${input.jobId}.html`);
   await mkdir(outDir, { recursive: true });
   await writeFile(outFile, `${JSON.stringify(result, null, 2)}\n`);
+  await writeFile(pageFile, resultPage(result));
   for (const issue of result.issues) print(`Issue: ${issue}`);
   print(`Research Result written to ${outFile}`);
+  print(`Report page written to ${pageFile}`);
+  openPage?.(pageFile);
   return 0;
-}
-
-// The settings in ./.env, or none when there is no such file.
-async function readEnvFile(cwd: string): Promise<Record<string, string>> {
-  try {
-    return parseEnv(await readFile(join(cwd, ".env"), "utf8")) as Record<string, string>;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw error;
-  }
 }
 
 // A readable, file-safe id from the Job Posting URL, such as `jobs-ashbyhq-com-acme-payments-1234`.
@@ -79,6 +78,14 @@ const indent = (text: string) => text.replace(/^/gm, "    ");
 
 const cost = (usd: number | null) => (usd === null ? "unknown cost" : `$${usd.toFixed(4)}`);
 
+// What a web tool was asked for: the search query or the page URL. Other tools' input is too long to print.
+function lookedFor(input: unknown): string {
+  if (typeof input !== "object" || input === null) return "";
+  if ("query" in input && typeof input.query === "string") return `"${input.query}"`;
+  if ("url" in input && typeof input.url === "string") return input.url;
+  return "";
+}
+
 // One line of progress per Trace event.
 function formatEvent(event: AgentEvent): string {
   const time = event.ts.slice(11, 19);
@@ -89,8 +96,11 @@ function formatEvent(event: AgentEvent): string {
       return `${time} source ${event.source}: ${event.findings} Findings in ${event.durationMs}ms${event.issue ? ` (${event.issue})` : ""}`;
     case "llm_call":
       return `${time} step ${event.step}: LLM call, ${event.inputTokens} in / ${event.outputTokens} out tokens, ${cost(event.costUsd)}`;
-    case "tool_call":
-      return `${time} step ${event.step}: ${event.tool} ${event.ok ? "ok" : "failed"}${event.error ? `\n${indent(event.error)}` : ""}`;
+    case "tool_call": {
+      const call = [event.tool, lookedFor(event.input)].filter(Boolean).join(" ");
+      const outcome = !event.ok ? "failed" : event.summary ? `→ ${event.summary}` : "ok";
+      return `${time} step ${event.step}: ${call} ${outcome}${event.error ? `\n${indent(event.error)}` : ""}`;
+    }
     case "verification":
       return `${time} ${event.contact}: ${event.outcome}${event.reason ? ` (${event.reason})` : ""}`;
     case "budget_hit":

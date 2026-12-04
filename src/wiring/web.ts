@@ -1,6 +1,7 @@
+import { httpJsonClient } from "../adapters/json-client/http-json-client.js";
 import { httpPageFetcher } from "../adapters/page-fetcher/http-page-fetcher.js";
 import { searxngSearch } from "../adapters/search/searxng.js";
-import type { PageFetcher, SearchProvider } from "../core/web.js";
+import type { JsonClient, PageFetcher, SearchProvider } from "../core/web.js";
 
 const searxngUrl = "http://localhost:8080";
 
@@ -12,4 +13,9 @@ export function buildSearch(env: Record<string, string | undefined>): SearchProv
 // The PageFetcher. It takes no settings yet; it is built here so every entry point gets the same one.
 export function buildPageFetcher(): PageFetcher {
   return httpPageFetcher();
+}
+
+// The JsonClient, for ATS APIs. Like the PageFetcher, it takes no settings yet.
+export function buildJsonClient(): JsonClient {
+  return httpJsonClient();
 }
