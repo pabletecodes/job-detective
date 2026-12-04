@@ -2,11 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
-import { defaultBudget, research } from "../core/research.js";
-import { buildLLMClient } from "../wiring/llm.js";
+import { jobIdFor } from "../core/job-id.js";
+import { research } from "../core/research.js";
+import { buildResearchContext } from "../wiring/research-context.js";
 import { readSettings } from "../wiring/settings.js";
-import { selectSources } from "../wiring/sources.js";
-import { buildJsonClient, buildPageFetcher, buildSearch } from "../wiring/web.js";
 import { resultPage } from "./result-page.js";
 
 const usage = "Usage: research <url> --profile <file> [--page-text <file>]";
@@ -41,16 +40,13 @@ export async function runCli(argv: string[], { env: environment, cwd, print, ope
     pageText: values["page-text"] ? await read(values["page-text"]) : undefined,
   });
 
-  const result = await research(input, {
-    profile: Profile.parse(await read(values.profile)),
-    llm: await buildLLMClient(env, cwd),
-    sources: selectSources(env.SOURCES),
-    search: buildSearch(env),
-    fetcher: buildPageFetcher(),
-    http: buildJsonClient(),
-    budget: defaultBudget,
-    onEvent: (event) => print(formatEvent(event)),
-  });
+  const result = await research(
+    input,
+    await buildResearchContext(env, cwd, {
+      profile: Profile.parse(await read(values.profile)),
+      onEvent: (event) => print(formatEvent(event)),
+    }),
+  );
 
   const outDir = join(cwd, "out");
   const outFile = join(outDir, `${input.jobId}.json`);
@@ -63,15 +59,6 @@ export async function runCli(argv: string[], { env: environment, cwd, print, ope
   print(`Report page written to ${pageFile}`);
   openPage?.(pageFile);
   return 0;
-}
-
-// A readable, file-safe id from the Job Posting URL, such as `jobs-ashbyhq-com-acme-payments-1234`.
-function jobIdFor(url: string): string {
-  const { hostname, pathname } = new URL(url);
-  return `${hostname}${pathname}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 const indent = (text: string) => text.replace(/^/gm, "    ");
