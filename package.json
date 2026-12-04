@@ -10,8 +10,8 @@
   },
   "scripts": {
     "research": "tsx src/cli/bin.ts",
-    "ui": "docker compose up -d searxng && next build ui && next start ui --hostname 127.0.0.1",
-    "ui:dev": "next dev ui --hostname 127.0.0.1",
+    "ui": "docker compose up -d searxng && next build --webpack ui && next start ui --hostname 127.0.0.1",
+    "ui:dev": "next dev --webpack ui --hostname 127.0.0.1",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui && tsc --noEmit -p .sandcastle/agent-workflows",
     "searxng:start": "docker compose up -d searxng",

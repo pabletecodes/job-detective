@@ -17,3 +17,21 @@ npm run ui:dev
 ```
 
 This runs `next dev` with hot reload. It doesn't start SearXNG; run `npm run searxng:start` first if you need web search.
+
+## Settings
+
+The UI reads the same `.env` at the repo root as the research command (`cp .env.example .env`), plus `DATA_DIR`: a local clone of your private data repo, where the Profile, Opportunities and Research Runs are kept as plain files. Without `DATA_DIR`, every API request answers with an error saying so. API keys stay in `.env`; the data repo holds no secrets.
+
+## The JSON API
+
+Route handlers in `app/api/` only parse the request with zod, call a function in `service/` and shape the response. Errors answer `{ error }`: 400 for a bad request, 500 for a missing setting or anything else.
+
+| Method and path                 | Body                                  | Answers                                                                                          |
+| ------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /api/opportunities`        |                                       | Every Opportunity, newest first, with its latest Research Run's state, company, role and date.    |
+| `POST /api/opportunities`       | `{ url, pageText?, extraContext? }`   | 201 `started`, 200 `exists` with the URL's Opportunity, or 409 `profile-needed`.                  |
+| `GET /api/opportunities/:id`    |                                       | The Opportunity with all its Research Runs, newest first, or 404.                                |
+| `POST /api/opportunities/:id/runs` | `{ pageText?, extraContext? }`     | A re-run with the current Profile: 201 `started`, 404 `not-found` or 409 `profile-needed`.        |
+| `GET /api/profile`              |                                       | `{ profile }`, `null` when there is none yet.                                                     |
+| `PUT /api/profile`              | `{ profile }`                         | `{ profile }` as saved.                                                                           |
+| `GET /api/health`               |                                       | `{ reachable: true }`, or `{ reachable: false, reason }` when web search is unreachable.          |
