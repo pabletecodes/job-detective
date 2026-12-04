@@ -1,6 +1,11 @@
 import { ashbyPostingAt } from "../../src/core/ats/ashby.js";
-import type { Opportunity, ResearchRunRef } from "@/service/data-directory";
-import type { OpportunitySummary, OpportunityView, ResearchRequest } from "@/service/opportunities";
+import type {
+  OpportunitySummary,
+  OpportunityView,
+  ResearchRequest,
+  ResearchRunState,
+  StartOutcome,
+} from "@/service/opportunities";
 import type { SearchHealth } from "@/service/search-health";
 
 // What the pages use to call the JSON API in `app/api/`. Takes `fetch` so a test can answer with the route handlers.
@@ -13,10 +18,8 @@ export type ResearchForm = { url: string; pageText: string; extraContext: string
  * there is no Profile yet (`profile-needed`); or the Opportunity to re-run is gone (`not-found`).
  */
 export type StartAnswer =
-  | { outcome: "started"; opportunity: Opportunity; run: ResearchRunRef }
-  | { outcome: "exists"; opportunity: Opportunity }
-  | { outcome: "profile-needed" }
-  | { outcome: "not-found" };
+  | Omit<Extract<StartOutcome, { outcome: "started" }>, "finished">
+  | Exclude<StartOutcome, { outcome: "started" }>;
 
 export type ResearchApiClient = ReturnType<typeof researchApiClient>;
 
@@ -24,7 +27,7 @@ export type ResearchApiClient = ReturnType<typeof researchApiClient>;
 export const runningRefetchMs = 3_000;
 
 /** The refetch interval for a page showing these Research Run states: on only while one is Running. */
-export function refetchIntervalFor(states: readonly (string | null)[] | undefined): number | false {
+export function refetchIntervalFor(states: readonly (ResearchRunState | null)[] | undefined): number | false {
   return states?.includes("running") ? runningRefetchMs : false;
 }
 

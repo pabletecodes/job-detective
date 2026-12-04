@@ -4,7 +4,8 @@ import { renderToString } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ResearchResult } from "../../../src/core/contract.js";
 import { ResearchResultView } from "./research-result-view";
-import { type ResearchRunState, StateBadge } from "./state-badge";
+import type { ResearchRunState } from "@/service/opportunities";
+import { StateBadge } from "./state-badge";
 
 const fixtures = resolve(import.meta.dirname, "../../../test/fixtures");
 

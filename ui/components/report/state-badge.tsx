@@ -2,8 +2,6 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { ResearchRunState } from "@/service/opportunities";
 
-export type { ResearchRunState };
-
 const label: Record<ResearchRunState, string> = {
   running: "Running",
   ok: "Ok",
