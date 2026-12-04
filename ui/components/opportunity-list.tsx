@@ -29,7 +29,7 @@ export function OpportunityList() {
           <Button onClick={() => setModalOpen(true)}>New research</Button>
         </div>
       </div>
-      <SearchWarning />
+      <SearchUnreachableAlert />
       {opportunities.isPending ? (
         <p className="text-muted-foreground">Loading…</p>
       ) : opportunities.isError ? (
@@ -64,8 +64,8 @@ export function OpportunityList() {
   );
 }
 
-// A warning while web search is unreachable, since Research Runs started then can't search.
-function SearchWarning() {
+// An alert while web search is unreachable, since Research Runs started then can't search.
+function SearchUnreachableAlert() {
   const health = useQuery({ queryKey: queryKeys.health, queryFn: api.searchHealth, refetchInterval: 30_000 });
   if (!health.data || health.data.reachable) return null;
   return (
