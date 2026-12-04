@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { type AgentEvent, JobInput, Profile } from "../core/contract.js";
 import { defaultBudget, research } from "../core/research.js";
 import { buildLLMClient } from "../wiring/llm.js";
+import { readSettings } from "../wiring/settings.js";
 import { selectSources } from "../wiring/sources.js";
 import { buildJsonClient, buildPageFetcher, buildSearch } from "../wiring/web.js";
 import { resultPage } from "./result-page.js";
@@ -19,7 +20,9 @@ export type CliIO = {
 };
 
 // `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json, and as a page to ./out/<jobId>.html.
-export async function runCli(argv: string[], { env, cwd, print, openPage }: CliIO): Promise<number> {
+// Settings come from the environment, then from a .env file in the working directory.
+export async function runCli(argv: string[], { env: environment, cwd, print, openPage }: CliIO): Promise<number> {
+  const env = await readSettings(environment, cwd);
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
