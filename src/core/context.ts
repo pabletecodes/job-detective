@@ -8,6 +8,9 @@ export type Budget = { maxSteps: number; maxCostUsd: number };
 
 export const defaultBudget: Budget = { maxSteps: 30, maxCostUsd: 0.5 };
 
+// How long each Source may take before the run carries on without it.
+export const defaultSourceTimeoutMs = 30_000;
+
 // Everything a Research Run needs comes in here; the core never reads the environment.
 export type ResearchContext = {
   profile: Profile;
@@ -17,5 +20,6 @@ export type ResearchContext = {
   fetcher: PageFetcher;
   http: JsonClient;
   budget: Budget;
+  sourceTimeoutMs: number;
   onEvent: (event: AgentEvent) => void;
 };

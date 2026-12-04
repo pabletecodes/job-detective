@@ -15,13 +15,13 @@ export function searxngSearch({
   fetch?: typeof globalThis.fetch;
 }): SearchProvider {
   return {
-    async search(query, { maxResults }) {
+    async search(query, { maxResults, signal }) {
       const fail = (why: string) => new Error(`Search for "${query}" failed: ${why}`);
 
       const url = new URL("search", baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
       url.searchParams.set("q", query);
       url.searchParams.set("format", "json");
-      const response = await fetchOrFail(fetch, url, {}, (why) => fail(`couldn't reach SearXNG at ${baseUrl}: ${why}`));
+      const response = await fetchOrFail(fetch, url, { signal }, (why) => fail(`couldn't reach SearXNG at ${baseUrl}: ${why}`));
       if (response.status === 403) {
         throw fail(
           `SearXNG answered ${statusOf(response)}. If JSON output isn't turned on, add json to search.formats in its settings.yml.`,
