@@ -6,6 +6,7 @@ import { defaultBudget, research } from "../core/research.js";
 import { buildLLMClient } from "../wiring/llm.js";
 import { selectSources } from "../wiring/sources.js";
 import { buildJsonClient, buildPageFetcher, buildSearch } from "../wiring/web.js";
+import { resultPage } from "./result-page.js";
 
 const usage = "Usage: research <url> --profile <file> [--page-text <file>]";
 
@@ -13,10 +14,12 @@ export type CliIO = {
   env: Record<string, string | undefined>;
   cwd: string;
   print: (line: string) => void;
+  // Shows the Research Result's page to the job seeker, such as in their browser.
+  openPage?: (file: string) => void;
 };
 
-// `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json.
-export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promise<number> {
+// `research <url>`: runs a Research Run and writes its Research Result to ./out/<jobId>.json, and as a page to ./out/<jobId>.html.
+export async function runCli(argv: string[], { env, cwd, print, openPage }: CliIO): Promise<number> {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -48,10 +51,14 @@ export async function runCli(argv: string[], { env, cwd, print }: CliIO): Promis
 
   const outDir = join(cwd, "out");
   const outFile = join(outDir, `${input.jobId}.json`);
+  const pageFile = join(outDir, `${input.jobId}.html`);
   await mkdir(outDir, { recursive: true });
   await writeFile(outFile, `${JSON.stringify(result, null, 2)}\n`);
+  await writeFile(pageFile, resultPage(result));
   for (const issue of result.issues) print(`Issue: ${issue}`);
   print(`Research Result written to ${outFile}`);
+  print(`Report page written to ${pageFile}`);
+  openPage?.(pageFile);
   return 0;
 }
 

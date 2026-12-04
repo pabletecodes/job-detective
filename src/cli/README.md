@@ -20,4 +20,4 @@ An Ashby posting URL (`https://jobs.ashbyhq.com/<board>/<posting>`) is enough on
 - `SEARXNG_URL`: the SearXNG instance used for web search, `http://localhost:8080` by default. `npm run searxng:start` runs one there. Any other instance needs JSON output turned on: add `json` to `search.formats` in its `settings.yml`.
 - `SOURCES`: comma-separated Source ids. None are registered yet.
 
-The Research Result is written to `./out/<jobId>.json`. Its `meta` records the tokens, the cost and the duration of the run. The cost comes from the pricing table in `src/core/pricing.ts`: `ollama:` and `fake:` cost $0, and a model missing from the table (including every `openai-compatible:` model) has `costUsd: null`.
+The Research Result is written to `./out/<jobId>.json`, and as a page to read in a browser to `./out/<jobId>.html`, which opens in the default browser when the run ends. Its `meta` records the tokens, the cost and the duration of the run. The cost comes from the pricing table in `src/core/pricing.ts`: `ollama:` and `fake:` cost $0, and a model missing from the table (including every `openai-compatible:` model) has `costUsd: null`.
