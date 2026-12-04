@@ -118,11 +118,14 @@ async function launch(
     extraContext: extraContextOf(request.extraContext),
   });
 
-  // Trace events are appended one after another, in the order they happen.
+  // Trace events are appended one after another, in the order they happen. An event that can't be
+  // appended is logged and skipped, so a broken Trace never costs the Research Run its Research Result.
   let trace = Promise.resolve();
   let run: ResearchRunRef | undefined;
   const onEvent = (event: AgentEvent) => {
-    trace = trace.then(() => appendTraceEvent(dataDir, run!, event));
+    trace = trace
+      .then(() => appendTraceEvent(dataDir, run!, event))
+      .catch((error) => console.error(`Research Run ${run?.opportunityId}/${run?.runId}: a Trace event was lost:`, error));
   };
   // Built first, so a bad setting fails the request before anything is written.
   const ctx = await buildResearchContext(env, process.cwd(), { profile, onEvent });

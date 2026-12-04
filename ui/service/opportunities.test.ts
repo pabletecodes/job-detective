@@ -109,6 +109,22 @@ describe("starting a Research Run", () => {
     expect((await listOpportunities(dataDir))[0]?.state).toBe("ok");
   });
 
+  it("still writes its Research Result when the Trace can't be written", async () => {
+    await saveProfile(dataDir, profile);
+    holding = true;
+
+    const outcome = started(await startResearch(dataDir, env, { url, pageText: posting }));
+    while (held.length === 0) await new Promise((wait) => setTimeout(wait, 10));
+    // A folder where trace.jsonl was makes every later append fail.
+    const trace = join(dataDir, "opportunities", id, "runs", outcome.run.runId, "trace.jsonl");
+    await rm(trace, { force: true });
+    await mkdir(trace);
+
+    for (const answer of held.splice(0)) answer();
+    await outcome.finished;
+    expect((await listOpportunities(dataDir))[0]?.state).toBe("ok");
+  });
+
   it("returns the existing Opportunity for a URL already researched, and starts no new Research Run", async () => {
     await saveProfile(dataDir, profile);
     const first = started(await startResearch(dataDir, env, { url, pageText: posting }));
