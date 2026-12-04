@@ -124,8 +124,14 @@ on:
   #        for sixty days, and emails the owner. A quiet repo stops on its own.
   #
   #    Off for now: the queue moves only by label, by hand and by the chain.
-  #    Uncomment to turn the clock on.
-  # schedule:
+  #    What ticks is a smaller clock. Once an hour it wakes a spec the Claude
+  #    usage limit paused (`agent:paused`, put on by the implement job), and
+  #    nothing else: with no paused spec, `survey` stops in seconds. To turn
+  #    the full clock on, add the `*/15` line and drop the paused-only filter
+  #    in `survey`.
+  schedule:
+    # Off the top of the hour, the slot GitHub runs latest.
+    - cron: "23 * * * *"
   #   - cron: "*/15 * * * *"
 
   # 3. The button, and the chain. `workflow_dispatch` is how a human starts it
@@ -187,6 +193,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       # Whichever of the three triggers fired, the spec number ends up here.
       REQUESTED_SPEC: ${{ github.event.issue.number || inputs.spec_issue }}
+      EVENT: ${{ github.event_name }}
 
     steps:
       - name: Find the spec and the frontier ticket
@@ -195,9 +202,19 @@ jobs:
           set -euo pipefail
 
           # 1. Which spec are we working? The trigger may have named one. A
-          #    cron tick did not, so find the open issue that is labelled as
-          #    the live spec.
+          #    cron tick did not: it resumes a spec the usage limit paused, or
+          #    does nothing. Any other trigger finds the open issue that is
+          #    labelled as the live spec.
           spec="${REQUESTED_SPEC:-}"
+          if [ "$EVENT" = "schedule" ]; then
+            spec=$(gh issue list --state open --label "agent:paused" \
+              --limit 1 --json number --jq '.[0].number // empty')
+            if [ -z "$spec" ]; then
+              echo "No spec is paused on the usage limit. Nothing to do."
+              echo "mode=no-spec" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           if [ -z "$spec" ]; then
             spec=$(gh issue list --state open --label "agent:implement-spec" \
               --limit 1 --json number --jq '.[0].number // empty')
@@ -209,6 +226,10 @@ jobs:
           fi
           echo "spec=$spec" >> "$GITHUB_OUTPUT"
           echo "Working spec #$spec"
+          # Whatever started this run, the spec is moving again. If the limit
+          # has not reset yet, the build fails fast and pauses it once more,
+          # and the next hourly tick tries again.
+          gh issue edit "$spec" --remove-label "agent:paused" 2>/dev/null || true
 
           # 2. Does a queue exist for it yet? Every ticket this workflow
           #    writes is labelled `spec:<number>`. No such issues, open or
@@ -395,6 +416,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
+    outputs:
+      # 'true' when the Claude subscription ran out mid-build. The chain
+      # stops on it: every run until the reset would fail the same way.
+      usage-limited: ${{ steps.build.outputs.usage-limited }}
+
     env:
       GH_REPO: ${{ github.repository }}
       SPEC: ${{ needs.survey.outputs.spec }}
@@ -497,6 +523,7 @@ jobs:
           fi
 
       - name: Build the ticket
+        id: build
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: npx tsx .sandcastle/agent-workflows/implement-spec/build.ts
@@ -595,6 +622,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_GH_TOKEN }}
           PR_URL: ${{ steps.ship.outputs.url }}
+          USAGE_LIMITED: ${{ steps.build.outputs.usage-limited }}
+          RESETS: ${{ steps.build.outputs.resets }}
         run: |
           set -euo pipefail
           gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
@@ -607,6 +636,18 @@ jobs:
             # becomes buildable — on top of this ticket's code.
             gh issue close "$TICKET" \
               --comment "Built and merged into \`${INTEGRATION}\`${PR_URL:+, the branch of ${PR_URL}} — [logs](${RUN_URL}). The review happens on that PR once the queue drains. <!-- factory:status -->"
+          elif [ "$USAGE_LIMITED" = "true" ]; then
+            # The account ran out, not the ticket. Parking it would ask a
+            # person to look at a ticket with nothing wrong with it, so it
+            # goes back in the queue as it was, and the chain stops below.
+            # `agent:paused` on the spec is what the hourly cron wakes.
+            # Nothing of this attempt is kept: the next run starts it fresh.
+            gh issue edit "$TICKET" --add-label "agent:queued"
+            gh label create "agent:paused" --color C5DEF5 \
+              --description "Waiting for the Claude usage limit to reset. The hourly cron resumes it" || true
+            gh issue edit "$SPEC" --add-label "agent:paused"
+            gh issue comment "$TICKET" \
+              --body "Paused: the Claude usage limit ran out mid-build${RESETS:+ (resets ${RESETS})} — [logs](${RUN_URL}). Still queued. The chain picks it up again on its own, at the first hourly tick after the reset. <!-- factory:status -->"
           else
             # Left open on purpose. A failed ticket must not silently drain
             # out of the queue, and it must not be retried forever either — so
@@ -615,7 +656,7 @@ jobs:
               --description "An agent run failed here. Its comment says how to retry" || true
             gh issue edit "$TICKET" --add-label "agent:blocked"
             gh issue comment "$TICKET" \
-              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
+              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue skips it, and every ticket that depends on it waits. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
           fi
 
   # ── finish: hand the spec's PR to the reviewer ────────────────────────────
@@ -697,11 +738,17 @@ jobs:
   # `survey` skips a parked ticket, so the next run moves on to a different one
   # instead of rebuilding the failure. Without that filter this `always()` would
   # be an infinite retry of the same broken ticket, with a cron on top of it.
+  #
+  # The one failure it stops on is a spent usage limit. That ticket goes back
+  # in the queue unparked, so a re-dispatch would pick it straight up and fail
+  # again, every few minutes, until the reset. The hourly cron restarts it
+  # instead, from the `agent:paused` label on the spec.
   chain:
     needs: [survey, decompose, implement]
     if: |
       always() &&
       needs.survey.result == 'success' &&
+      needs.implement.outputs.usage-limited != 'true' &&
       contains(fromJSON('["decompose", "implement"]'), needs.survey.outputs.mode)
     runs-on: ubuntu-latest
     timeout-minutes: 5
