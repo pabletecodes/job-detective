@@ -1,6 +1,5 @@
-import type { Report } from "../contract.js";
-import type { JsonClient, RequestOptions } from "../web.js";
-import { ashby } from "./ashby.js";
+import type { Report } from "./contract.js";
+import type { JsonClient, RequestOptions } from "./web.js";
 
 type WorkMode = NonNullable<Report["role"]["workMode"]>;
 
@@ -18,7 +17,7 @@ export type AtsRole = {
 // The company behind an ATS's job board.
 export type AtsCompany = { name: string; website?: string };
 
-// An ATS whose job boards host Job Postings, read through its API.
+// An ATS whose job boards host Job Postings, read through its API. Each ATS is an adapter, listed in the wiring.
 // Each read throws an Error saying why when the ATS can't be reached or doesn't list the posting.
 export interface Ats {
   // For Issues, such as "Ashby".
@@ -28,12 +27,7 @@ export interface Ats {
   readCompany(url: string, http: JsonClient, options?: RequestOptions): Promise<AtsCompany>;
 }
 
-const supported: Ats[] = [ashby];
-
-// The names of the supported ATSs, such as "Ashby", to tell the job seeker which postings can be read without their text.
-export const supportedAtsNames: readonly string[] = supported.map((ats) => ats.name);
-
-// The supported ATS a Job Posting URL is on, if any.
-export function atsFor(url: string): Ats | null {
+// The ATS among `supported` a Job Posting URL is on, if any.
+export function atsFor(url: string, supported: readonly Ats[]): Ats | null {
   return supported.find((ats) => ats.handles(url)) ?? null;
 }

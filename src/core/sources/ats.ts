@@ -1,4 +1,4 @@
-import { type AtsCompany, type AtsRole, atsFor } from "../ats/ats.js";
+import { type AtsCompany, type AtsRole, atsFor } from "../ats.js";
 import type { Evidence, Finding } from "../contract.js";
 import { messageOf } from "../run.js";
 import type { Source } from "../source.js";
@@ -14,8 +14,8 @@ type PostingEvidence = Evidence & { fetched: true };
 export const atsSource: Source = {
   id: "ats",
   provides: ["role", "company"],
-  async run(_employer, postingUrl, { http, signal }) {
-    const ats = atsFor(postingUrl);
+  async run(_employer, postingUrl, { http, ats: supported, signal }) {
+    const ats = atsFor(postingUrl, supported);
     // A posting on no ATS it supports is the companySite Source's to read, not a problem.
     if (!ats) return { findings: [], issues: [] };
 

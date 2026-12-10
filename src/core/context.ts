@@ -1,3 +1,4 @@
+import type { Ats } from "./ats.js";
 import type { AgentEvent, Profile } from "./contract.js";
 import type { LLMClient } from "./llm.js";
 import type { Source } from "./source.js";
@@ -16,6 +17,8 @@ export type ResearchContext = {
   profile: Profile;
   llm: LLMClient;
   sources: Source[];
+  // The ATSs whose postings can be read from their API.
+  ats: Ats[];
   search: SearchProvider;
   fetcher: PageFetcher;
   http: JsonClient;

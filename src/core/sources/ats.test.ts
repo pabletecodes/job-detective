@@ -1,134 +1,108 @@
 import { describe, expect, it } from "vitest";
-import ashbyBoard from "../../../test/fixtures/ashby/n8n.job-board.json" with { type: "json" };
-import ashbyOrganization from "../../../test/fixtures/ashby/n8n.organization.json" with { type: "json" };
+import { fakeAts } from "../../../test/fakes/fake-ats.js";
+import type { Ats, AtsCompany, AtsRole } from "../ats.js";
 import { Finding } from "../contract.js";
 import type { SourceDeps } from "../source.js";
-import type { JsonClient } from "../web.js";
 import { atsSource } from "./ats.js";
 
-const n8n = { company: "n8n", domain: "n8n.io", role: "Senior Product Engineer (TS/NodeJS/Vue)", team: "Engineering" };
-const productEngineer = "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568";
-const salesRep = "https://jobs.ashbyhq.com/n8n/dbc78a40-2efd-43ca-bb33-fb7cb0583cb8";
+const posting = "https://jobs.acme-ats.example/acme-payments/1234";
+const acme = { company: "Acme Payments", domain: "acmepayments.example", role: "Senior Backend Engineer" };
 
-const boardUrl = "https://api.ashbyhq.com/posting-api/job-board/n8n?includeCompensation=true";
-
-const notFound = (method: string, url: string) => new Error(`${method} ${url} failed: it answered 404 Not Found`);
-
-// Answers Ashby's posting API and its job board's organization query with the recorded n8n responses.
-function recordedAshby(overrides: Partial<JsonClient> = {}): JsonClient & { signals: (AbortSignal | undefined)[] } {
-  const signals: (AbortSignal | undefined)[] = [];
-  return {
-    signals,
-    getJson: async (url, options) => {
-      signals.push(options?.signal);
-      if (url === boardUrl) return ashbyBoard;
-      throw notFound("GET", url);
-    },
-    postJson: async (url, body, options) => {
-      signals.push(options?.signal);
-      const board = (body as { variables?: { organizationHostedJobsPageName?: string } }).variables?.organizationHostedJobsPageName;
-      if (url.startsWith("https://jobs.ashbyhq.com/api/non-user-graphql") && board === "n8n") return ashbyOrganization;
-      throw notFound("POST", url);
-    },
-    ...overrides,
-  };
-}
+const role: AtsRole = {
+  title: "Senior Backend Engineer",
+  team: "Payments Platform",
+  locations: ["Madrid, Spain", "Barcelona, Spain"],
+  workMode: "hybrid",
+  salary: "€65K – €85K",
+  description: "Acme Payments moves money for small shops.",
+};
+const company: AtsCompany = { name: "Acme Payments", website: "https://acmepayments.example/" };
 
 const noUse = async () => {
-  throw new Error("The ats Source doesn't search or fetch pages");
+  throw new Error("The ats Source doesn't search, fetch pages or call HTTP itself");
 };
 
-function deps(http: JsonClient, signal = new AbortController().signal): SourceDeps {
-  return { search: { search: noUse }, fetcher: { fetchPage: noUse }, http, signal };
+function deps(ats: Ats, signal = new AbortController().signal): SourceDeps {
+  return {
+    search: { search: noUse },
+    fetcher: { fetchPage: noUse },
+    http: { getJson: noUse, postJson: noUse },
+    ats: [ats],
+    signal,
+  };
 }
 
 const facts = (findings: Finding[]) =>
   Object.fromEntries(findings.flatMap((f) => (f.kind === "fact" ? [[`${f.about}.${f.field}`, f.value]] : [])));
 
 describe("the ats Source", () => {
-  it("returns the role and company facts and the description an Ashby posting gives, with Evidence pointing at the posting", async () => {
-    const { findings, issues } = await atsSource.run(n8n, productEngineer, deps(recordedAshby()));
+  it("returns the role and company facts and the description the ATS gives, with Evidence pointing at the posting", async () => {
+    const { findings, issues } = await atsSource.run(acme, posting, deps(fakeAts({ role, company })));
 
     expect(issues).toEqual([]);
     expect(findings.map((f) => Finding.parse(f))).toEqual(findings);
     expect(facts(findings)).toEqual({
-      "role.title": "Senior Product Engineer (TS/NodeJS/Vue)",
-      "role.team": "Engineering",
-      "role.location": expect.stringMatching(/^Germany, Romania, Norway, .*Spain, Greece$/),
-      "role.workMode": "remote",
-      "role.salary": expect.stringMatching(/^€72\.8K – €144\.4K • Offers Equity • Multiple Ranges \(Western\/ Northern Europe: €91K – €125\.7K/),
-      "company.name": "n8n",
-      "company.website": "https://n8n.io/",
+      "role.title": "Senior Backend Engineer",
+      "role.team": "Payments Platform",
+      "role.location": "Madrid, Spain, Barcelona, Spain",
+      "role.workMode": "hybrid",
+      "role.salary": "€65K – €85K",
+      "company.name": "Acme Payments",
+      "company.website": "https://acmepayments.example/",
     });
     expect(findings).toContainEqual({
       kind: "page",
       need: "role",
-      title: "Senior Product Engineer (TS/NodeJS/Vue)",
-      text: expect.stringContaining("n8n is the open workflow orchestration platform"),
-      evidence: { source: "ats", url: productEngineer, fetched: true },
+      title: "Senior Backend Engineer",
+      text: "Acme Payments moves money for small shops.",
+      evidence: { source: "ats", url: posting, fetched: true },
     });
-    expect(findings.every((f) => f.evidence.source === "ats" && f.evidence.url === productEngineer && f.evidence.fetched)).toBe(true);
+    expect(findings.every((f) => f.evidence.source === "ats" && f.evidence.url === posting && f.evidence.fetched)).toBe(true);
   });
 
-  it("leaves out the salary when the posting gives none, and reads a hybrid posting's work mode and city", async () => {
-    const { findings } = await atsSource.run(n8n, salesRep, deps(recordedAshby()));
+  it("leaves out the facts the ATS doesn't give", async () => {
+    const bare = fakeAts({ role: { title: "Senior Backend Engineer", locations: [] }, company: { name: "Acme Payments" } });
 
-    expect(facts(findings)).toMatchObject({ "role.location": "Berlin, Germany", "role.workMode": "hybrid" });
-    expect(facts(findings)).not.toHaveProperty("role.salary");
+    const { findings } = await atsSource.run(acme, posting, deps(bare));
+
+    expect(facts(findings)).toEqual({ "role.title": "Senior Backend Engineer", "company.name": "Acme Payments" });
+    expect(findings.some((f) => f.kind === "page")).toBe(false);
   });
 
-  it("asks Ashby with the abort signal it is given", async () => {
-    const http = recordedAshby();
+  it("asks the ATS with the abort signal it is given", async () => {
+    const ats = fakeAts({ role, company });
     const { signal } = new AbortController();
 
-    await atsSource.run(n8n, productEngineer, deps(http, signal));
+    await atsSource.run(acme, posting, deps(ats, signal));
 
-    expect(http.signals).toEqual([signal, signal]);
+    expect(ats.signals).toEqual([signal, signal]);
   });
 
-  it.each([
-    ["Ashby answers 404 for the job board", "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568", {
-      getJson: async (url: string) => {
-        throw notFound("GET", url);
-      },
-    }, /role.*404 Not Found/],
-    ["the job board doesn't list the posting", "https://jobs.ashbyhq.com/n8n/0000-closed", {}, /role.*doesn't list posting 0000-closed/],
-  ])("keeps the company facts and returns an Issue, without throwing, when %s", async (_case, url, overrides, why) => {
-    const { findings, issues } = await atsSource.run(n8n, url, deps(recordedAshby(overrides)));
+  it("keeps the company facts and returns an Issue, without throwing, when the role can't be read", async () => {
+    const ats = fakeAts({ role: new Error("Couldn't read the Job Posting from Acme ATS: it answered 404 Not Found"), company });
 
-    expect(facts(findings)).toEqual({ "company.name": "n8n", "company.website": "https://n8n.io/" });
-    expect(issues).toEqual([expect.stringMatching(why)]);
+    const { findings, issues } = await atsSource.run(acme, posting, deps(ats));
+
+    expect(facts(findings)).toEqual({ "company.name": "Acme Payments", "company.website": "https://acmepayments.example/" });
+    expect(issues).toEqual([expect.stringMatching(/role.*404 Not Found/)]);
   });
 
-  it("keeps the role facts and returns an Issue when Ashby blocks the organization query", async () => {
-    const blocked = async (url: string) => {
-      throw new Error(`POST ${url} failed: it answered 403 Forbidden`);
-    };
-    const { findings, issues } = await atsSource.run(n8n, productEngineer, deps(recordedAshby({ postJson: blocked })));
+  it("keeps the role facts and returns an Issue when the company can't be read", async () => {
+    const ats = fakeAts({ role, company: new Error("Couldn't read the Job Posting from Acme ATS: it answered 403 Forbidden") });
 
-    expect(facts(findings)).toHaveProperty("role.title", "Senior Product Engineer (TS/NodeJS/Vue)");
+    const { findings, issues } = await atsSource.run(acme, posting, deps(ats));
+
+    expect(facts(findings)).toHaveProperty("role.title", "Senior Backend Engineer");
     expect(facts(findings)).not.toHaveProperty("company.name");
     expect(issues).toEqual([expect.stringMatching(/company.*403 Forbidden/)]);
   });
 
   it("returns nothing, and asks nothing, for a Job Posting on no supported ATS", async () => {
-    const http = recordedAshby();
-    const url = "https://acmepayments.example/careers/senior-backend-engineer";
+    const ats = fakeAts({ role, company });
 
-    const result = await atsSource.run({ company: "Acme Payments" }, url, deps(http));
+    const result = await atsSource.run(acme, "https://acmepayments.example/careers/senior-backend-engineer", deps(ats));
 
     expect(result).toEqual({ findings: [], issues: [] });
-    expect(http.signals).toEqual([]);
-  });
-
-  it("leaves out the salary when Ashby says the posting doesn't show it", async () => {
-    const hidden = {
-      jobs: ashbyBoard.jobs.map((job) => ({ ...job, shouldDisplayCompensationOnJobPostings: false })),
-    };
-    const http = recordedAshby({ getJson: async () => hidden });
-
-    const { findings } = await atsSource.run(n8n, productEngineer, deps(http));
-
-    expect(facts(findings)).not.toHaveProperty("role.salary");
+    expect(ats.signals).toEqual([]);
   });
 });

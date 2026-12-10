@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { messageOf } from "../run.js";
-import type { JsonClient, RequestOptions } from "../web.js";
-import type { Ats, AtsCompany, AtsRole } from "./ats.js";
+import type { Ats, AtsCompany, AtsRole } from "../../core/ats.js";
+import { messageOf } from "../../core/run.js";
+import type { JsonClient, RequestOptions } from "../../core/web.js";
 
 type AshbyPosting = { board: string; postingId: string };
 

@@ -56,7 +56,7 @@ export async function research(input: JobInput, ctx: ResearchContext): Promise<R
   let report: Report | null = null;
   // Expected failures come back as Issues; anything thrown stops the run as Failed, naming the Task.
   try {
-    const identified = await inTask("findEmployer", () => findEmployer(input, ctx.http, run));
+    const identified = await inTask("findEmployer", () => findEmployer(input, ctx, run));
     employer = identified;
     if (identified) {
       const findings = await inTask("collectFindings", () => collectFindings(input.url, identified, ctx, run));

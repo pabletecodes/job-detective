@@ -1,12 +1,17 @@
-import { type Ats, atsFor } from "../ats/ats.js";
+import { type Ats, atsFor } from "../ats.js";
 import type { Employer, JobInput } from "../contract.js";
+import type { ResearchContext } from "../context.js";
 import { messageOf, type RunState } from "../run.js";
 import type { JsonClient } from "../web.js";
 
 // The Employer from the ATS's API when the Job Posting is on a supported ATS, otherwise, or when that fails,
 // from the pasted page text. Anything it can't tell stays empty, with an Issue.
-export async function findEmployer(input: JobInput, http: JsonClient, run: RunState): Promise<Employer | null> {
-  const ats = atsFor(input.url);
+export async function findEmployer(
+  input: JobInput,
+  { ats: supported, http }: Pick<ResearchContext, "ats" | "http">,
+  run: RunState,
+): Promise<Employer | null> {
+  const ats = atsFor(input.url, supported);
   if (ats) {
     try {
       const employer = await fromAts(ats, input.url, http);

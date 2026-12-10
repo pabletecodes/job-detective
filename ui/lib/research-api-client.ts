@@ -1,4 +1,5 @@
-import { atsFor, supportedAtsNames } from "../../src/core/ats/ats.js";
+import { atsFor } from "../../src/core/ats.js";
+import { supportedAts, supportedAtsNames } from "../../src/wiring/ats.js";
 import type {
   OpportunitySummary,
   OpportunityView,
@@ -34,7 +35,7 @@ export function refetchIntervalFor(states: readonly (ResearchRunState | null)[] 
 /** The name of the ATS this URL's posting is read from, such as "Ashby"; null when the posting's text is needed. */
 export function atsNameFor(url: string): string | null {
   try {
-    return atsFor(url)?.name ?? null;
+    return atsFor(url, supportedAts)?.name ?? null;
   } catch {
     return null;
   }

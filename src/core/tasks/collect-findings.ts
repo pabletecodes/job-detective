@@ -10,7 +10,7 @@ class SourceTimeout extends Error {}
 export async function collectFindings(
   postingUrl: string,
   employer: Employer,
-  { sources, search, fetcher, http, sourceTimeoutMs }: ResearchContext,
+  { sources, search, fetcher, http, ats, sourceTimeoutMs }: ResearchContext,
   run: RunState,
 ): Promise<Finding[]> {
   // Gives up on the Source when its time is up, aborting the signal it was given so its requests stop too.
@@ -26,7 +26,7 @@ export async function collectFindings(
       }, sourceTimeoutMs);
     });
     try {
-      const deps = { search, fetcher, http, signal: controller.signal };
+      const deps = { search, fetcher, http, ats, signal: controller.signal };
       return await Promise.race([source.run(employer, postingUrl, deps), timeUp]);
     } finally {
       clearTimeout(timer);

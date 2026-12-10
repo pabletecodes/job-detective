@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { defaultBudget, defaultSourceTimeoutMs } from "../core/context.js";
 import { Profile } from "../core/contract.js";
+import { supportedAts } from "./ats.js";
 import { buildResearchContext } from "./research-context.js";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -18,6 +19,7 @@ describe("buildResearchContext", () => {
     expect(ctx.budget).toEqual(defaultBudget);
     expect(ctx.sources.map((source) => source.id)).toEqual(["ats"]);
     expect(ctx.sourceTimeoutMs).toBe(defaultSourceTimeoutMs);
+    expect(ctx.ats).toBe(supportedAts);
     expect(ctx.profile).toBe(profile);
     expect(ctx.onEvent).toBe(onEvent);
   });
