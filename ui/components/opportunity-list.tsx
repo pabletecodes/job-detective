@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { StateBadge } from "@/components/report/state-badge";
 import { ResearchModal } from "@/components/research-modal";
-import { formatDate } from "@/components/format-date";
+import { formatDate } from "@/lib/utils/format-date";
 import { Button } from "@/components/ui/button";
 import { api, queryKeys, refetchIntervalFor } from "@/lib/research-api-client";
 

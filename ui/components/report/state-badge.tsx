@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { tailwindClasses } from "@/lib/utils/tailwind-classes";
 import type { ResearchRunState } from "@/service/opportunities";
 
 export const stateLabel: Record<ResearchRunState, string> = {
@@ -21,7 +21,7 @@ const colours: Record<ResearchRunState, string> = {
 /** A Research Run's state, in the glossary's words. */
 export function StateBadge({ state }: { state: ResearchRunState }) {
   return (
-    <Badge data-state={state} className={cn("rounded-full px-3", colours[state])}>
+    <Badge data-state={state} className={tailwindClasses("rounded-full px-3", colours[state])}>
       {stateLabel[state]}
     </Badge>
   );

@@ -2,6 +2,6 @@ import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 /** Joins class names, letting later Tailwind classes override earlier ones. shadcn/ui components rely on it. */
-export function cn(...inputs: ClassValue[]): string {
+export function tailwindClasses(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }

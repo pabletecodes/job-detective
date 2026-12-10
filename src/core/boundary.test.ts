@@ -12,9 +12,9 @@ function importsOutsideTheCore(source: string): boolean {
 it("spots an import from the UI directory", () => {
   // Built from parts, so this file's own source doesn't hold a UI import.
   const ui = "ui";
-  expect(importsOutsideTheCore(`import { cn } from "../../${ui}/lib/utils";`)).toBe(true);
+  expect(importsOutsideTheCore(`import { tailwindClasses } from "../../${ui}/lib/utils/tailwind-classes";`)).toBe(true);
   expect(importsOutsideTheCore(`const page = await import("../../${ui}/app/page");`)).toBe(true);
-  expect(importsOutsideTheCore(`import { cn } from "./guide/utils";`)).toBe(false);
+  expect(importsOutsideTheCore(`import { tailwindClasses } from "./guide/tailwind-classes";`)).toBe(false);
 });
 
 it("the core never imports from the CLI, the wiring, the adapters or the UI", async () => {

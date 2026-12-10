@@ -3,7 +3,7 @@ import type { Report, ResearchResult } from "../../../src/core/contract.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { tailwindClasses } from "@/lib/utils/tailwind-classes";
 
 type Contact = Report["people"][number];
 
@@ -223,7 +223,7 @@ function Contacts({ contacts, firstContact }: { contacts: Contact[]; firstContac
 function ContactCard({ contact, writeFirst }: { contact: Contact; writeFirst: boolean }) {
   return (
     <article
-      className={cn(
+      className={tailwindClasses(
         "flex flex-col gap-3 rounded-xl border bg-background/50 px-5 py-4",
         writeFirst && "border-primary/60 ring-3 ring-primary/10",
       )}
@@ -350,7 +350,7 @@ function Facts({ facts, ruled = false }: { facts: [string, string | undefined][]
   const shown = facts.filter((f): f is [string, string] => Boolean(f[1]));
   if (shown.length === 0) return null;
   return (
-    <dl className={cn("flex flex-wrap gap-x-9 gap-y-3", ruled && "my-2 border-y py-4")}>
+    <dl className={tailwindClasses("flex flex-wrap gap-x-9 gap-y-3", ruled && "my-2 border-y py-4")}>
       {shown.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs tracking-wide text-muted-foreground uppercase">{label}</dt>
@@ -369,7 +369,10 @@ function Checklist({ items, mark, className }: { items: string[]; mark: string; 
         <li key={i} className="flex gap-2.5">
           <span
             aria-hidden
-            className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold", className)}
+            className={tailwindClasses(
+              "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold",
+              className,
+            )}
           >
             {mark}
           </span>
@@ -428,7 +431,7 @@ function ExternalLink({ href, className, children }: { href: string; className?:
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("text-primary underline-offset-4 hover:underline", className)}
+      className={tailwindClasses("text-primary underline-offset-4 hover:underline", className)}
     >
       {children}
     </a>

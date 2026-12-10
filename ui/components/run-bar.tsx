@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { formatDate } from "@/components/format-date";
+import { formatDate } from "@/lib/utils/format-date";
 import { RunDetails } from "@/components/report/run-details";
 import { StateBadge, stateLabel } from "@/components/report/state-badge";
 import { Button } from "@/components/ui/button";
