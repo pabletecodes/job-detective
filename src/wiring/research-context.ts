@@ -1,5 +1,6 @@
 import type { AgentEvent, Profile } from "../core/contract.js";
-import { defaultBudget, type ResearchContext } from "../core/context.js";
+import { defaultBudget, defaultSourceTimeoutMs, type ResearchContext } from "../core/context.js";
+import { supportedAts } from "./ats.js";
 import { buildLLMClient } from "./llm.js";
 import { selectSources } from "./sources.js";
 import { buildJsonClient, buildPageFetcher, buildSearch } from "./web.js";
@@ -15,10 +16,12 @@ export async function buildResearchContext(
     profile,
     llm: await buildLLMClient(env, cwd),
     sources: selectSources(env.SOURCES),
+    ats: supportedAts,
     search: buildSearch(env),
     fetcher: buildPageFetcher(),
     http: buildJsonClient(),
     budget: defaultBudget,
+    sourceTimeoutMs: defaultSourceTimeoutMs,
     onEvent,
   };
 }

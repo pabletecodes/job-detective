@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import findings from "../../test/fixtures/findings.json" with { type: "json" };
-import ashbyBoard from "../../test/fixtures/ashby/n8n.job-board.json" with { type: "json" };
-import ashbyOrganization from "../../test/fixtures/ashby/n8n.organization.json" with { type: "json" };
 import okResult from "../../test/fixtures/research-result.ok.json" with { type: "json" };
+import { fakeAts } from "../../test/fakes/fake-ats.js";
+import type { AtsCompany, AtsRole } from "./ats.js";
 import { AgentEvent, Finding, type JobInput, ResearchResult } from "./contract.js";
 import { type LLMClient, type LLMReply, replayLLM } from "./llm.js";
-import { defaultBudget, research, type ResearchContext } from "./research.js";
+import { defaultBudget, defaultSourceTimeoutMs, research, type ResearchContext } from "./research.js";
 import type { Source } from "./source.js";
+import { atsSourceFor } from "./sources/ats.js";
 import type { JsonClient, PageFetcher, SearchProvider } from "./web.js";
 
 const noSearch: SearchProvider = {
@@ -36,7 +37,7 @@ const report = { ...okResult.report, people: okResult.report.people.slice(0, 1) 
 
 const teamPage = Finding.parse(findings.find((f) => f.kind === "page"));
 
-const teamSite: Source = { id: "companySite", provides: ["people"], run: async () => [teamPage] };
+const teamSite: Source = { id: "companySite", provides: ["people"], run: async () => ({ findings: [teamPage], issues: [] }) };
 
 const input: JobInput = {
   jobId: "acme-payments-senior-backend",
@@ -70,10 +71,12 @@ function setup(replies: LLMReply[], overrides: Partial<ResearchContext> = {}) {
     profile: "Backend engineer, 6 years in payments. No relocation outside Spain.",
     llm,
     sources: [teamSite],
+    ats: [],
     search: noSearch,
     fetcher: noFetch,
     http: noHttp,
     budget: defaultBudget,
+    sourceTimeoutMs: defaultSourceTimeoutMs,
     onEvent: (e) => events.push(e),
     ...overrides,
   };
@@ -263,9 +266,51 @@ describe("research", () => {
     );
   });
 
+  it("adds the Issues a Source returns to the Research Result, keeping its Findings", async () => {
+    const blockedPage = "The companySite Source couldn't read https://acmepayments.example/blog: it answered 403 Forbidden.";
+    const source: Source = { ...teamSite, run: async () => ({ findings: [teamPage], issues: [blockedPage] }) };
+    const { ctx, events, llm } = setup([submit(report)], { sources: [source] });
+
+    const result = await research(input, ctx);
+
+    expect(result.issues).toEqual([blockedPage]);
+    expect(events).toContainEqual(expect.objectContaining({ type: "source_run", source: "companySite", findings: 1 }));
+    expect(llm.requests[0]?.messages[0]).toMatchObject({ text: expect.stringContaining(teamPage.evidence.url) });
+  });
+
+  it("gives up on a Source that runs out of time with an Issue naming it and the limit, aborts its requests, and carries on", async () => {
+    let aborted: AbortSignal | undefined;
+    const slow: Source = {
+      id: "ats",
+      provides: ["role"],
+      run: (_employer, _postingUrl, { signal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            aborted = signal;
+            reject(new Error("The request was aborted"));
+          });
+        }),
+    };
+    const { ctx, events } = setup([submit(report)], { sources: [slow, teamSite], sourceTimeoutMs: 20 });
+
+    const result = await research(input, ctx);
+
+    expect(result.status).toBe("ok");
+    expect(aborted?.aborted).toBe(true);
+    expect(result.issues).toEqual(["The ats Source ran out of time after 0.02s, so its Findings are missing."]);
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "source_run", source: "ats", findings: 0, issue: result.issues[0] }),
+    );
+    expect(events).toContainEqual(expect.objectContaining({ type: "source_run", source: "companySite", findings: 1 }));
+  });
+
   it("emits a source_run event for each Source in use", async () => {
     const [page] = findings.filter((f) => f.kind === "page");
-    const source: Source = { id: "companySite", provides: ["people"], run: async () => [Finding.parse(page)] };
+    const source: Source = {
+      id: "companySite",
+      provides: ["people"],
+      run: async () => ({ findings: [Finding.parse(page)], issues: [] }),
+    };
     const { ctx, events } = setup([submit(report)], { sources: [source] });
 
     const result = await research(input, ctx);
@@ -285,18 +330,17 @@ describe("research", () => {
     const source: Source = {
       id: "companySite",
       provides: ["people"],
-      run: async (employer, deps) => {
+      run: async (employer, _postingUrl, deps) => {
         const [hit] = await deps.search.search(`${employer.company} team`, { maxResults: 1 });
         const page = await deps.fetcher.fetchPage(hit!.url);
-        return [
-          Finding.parse({
-            kind: "page",
-            need: "people",
-            title: page.title,
-            text: page.text,
-            evidence: { source: "companySite", url: page.url, fetched: true },
-          }),
-        ];
+        const finding = Finding.parse({
+          kind: "page",
+          need: "people",
+          title: page.title,
+          text: page.text,
+          evidence: { source: "companySite", url: page.url, fetched: true },
+        });
+        return { findings: [finding], issues: [] };
       },
     };
     const { ctx, llm } = setup([submit(report)], { sources: [source], search, fetcher });
@@ -496,14 +540,17 @@ describe("research", () => {
     const pageSource = (text: string): Source => ({
       id: "companySite",
       provides: ["people"],
-      run: async () => [
-        Finding.parse({
-          kind: "page",
-          need: "people",
-          text,
-          evidence: { source: "companySite", url: "https://acme-payments.example/team", fetched: true },
-        }),
-      ],
+      run: async () => ({
+        findings: [
+          Finding.parse({
+            kind: "page",
+            need: "people",
+            text,
+            evidence: { source: "companySite", url: "https://acme-payments.example/team", fetched: true },
+          }),
+        ],
+        issues: [],
+      }),
     });
     const verificationEvents = (events: AgentEvent[]) => events.filter((e) => e.type === "verification");
 
@@ -686,84 +733,87 @@ describe("research", () => {
     expect(llm.requests).toHaveLength(0);
   });
 
-  describe("Ashby", () => {
-    const n8nPosting = "https://jobs.ashbyhq.com/n8n/896c58a8-0388-4037-b265-82b15633a568";
-
-    // Answers Ashby's posting API and its job board's organization query with the recorded n8n responses.
-    function recordedAshby(): JsonClient & { urls: string[] } {
-      const urls: string[] = [];
-      return {
-        urls,
-        getJson: async (url) => {
-          urls.push(url);
-          if (url === "https://api.ashbyhq.com/posting-api/job-board/n8n") return ashbyBoard;
-          throw new Error(`GET ${url} answered 404 Not Found`);
-        },
-        postJson: async (url, body) => {
-          urls.push(url);
-          const board = (body as { variables?: { organizationHostedJobsPageName?: string } }).variables?.organizationHostedJobsPageName;
-          if (url.startsWith("https://jobs.ashbyhq.com/api/non-user-graphql") && board === "n8n") return ashbyOrganization;
-          throw new Error(`POST ${url} answered 404 Not Found`);
-        },
-      };
-    }
+  describe("on a supported ATS", () => {
+    const posting = "https://jobs.acme-ats.example/acme-payments/1234";
+    const role: AtsRole = {
+      title: "Staff Payments Engineer",
+      team: "Payments Platform",
+      locations: ["Madrid, Spain"],
+      salary: "€80K – €100K",
+      description: "Acme Payments moves money for small shops.",
+    };
+    const company: AtsCompany = { name: "Acme Pay", website: "https://www.acmepay.example/" };
+    const unreachable = new Error("Couldn't read the Job Posting from Acme ATS: it answered 404 Not Found");
 
     const employerIn = (llm: ReturnType<typeof replayLLM>) => {
       const text = llm.requests[0]?.messages[0]?.role === "user" ? llm.requests[0].messages[0].text : "";
       return JSON.parse(/Employer:\n(\{[\s\S]*?\n\})/.exec(text)?.[1] ?? "null");
     };
 
-    it("identifies the Employer from Ashby's API given only the posting URL, with the domain from the board's homepage link", async () => {
-      const { ctx, llm } = setup([submit(report)], { http: recordedAshby() });
+    it("identifies the Employer from the ATS given only the posting URL, with the domain from the company's homepage link", async () => {
+      const { ctx, llm } = setup([submit(report)], { ats: [fakeAts({ role, company })] });
 
-      const result = await research({ ...input, url: n8nPosting, pageText: undefined }, ctx);
+      const result = await research({ ...input, url: posting, pageText: undefined }, ctx);
 
       expect(result.report).not.toBeNull();
-      expect(result.issues).not.toContainEqual(expect.stringMatching(/Ashby|which company/));
+      expect(result.issues).not.toContainEqual(expect.stringMatching(/Acme ATS|which company/));
       expect(employerIn(llm)).toEqual({
-        company: "n8n",
-        domain: "n8n.io",
-        role: "Senior Product Engineer (TS/NodeJS/Vue)",
-        team: "Engineering",
+        company: "Acme Pay",
+        domain: "acmepay.example",
+        role: "Staff Payments Engineer",
+        team: "Payments Platform",
       });
     });
 
-    it.each([
-      ["Ashby answers 404 for the job board", "https://jobs.ashbyhq.com/acme-payments/1234", /404 Not Found/],
-      ["the job board doesn't list the posting", "https://jobs.ashbyhq.com/n8n/0000-closed", /doesn't list posting 0000-closed/],
-    ])("falls back to the page text with an Issue when %s", async (_case, url, why) => {
-      const { ctx, llm } = setup([submit(report)], { http: recordedAshby() });
+    it("falls back to the page text with an Issue when the ATS can't be read", async () => {
+      const { ctx, llm } = setup([submit(report)], { ats: [fakeAts({ role: unreachable, company })] });
 
-      const result = await research({ ...input, url }, ctx);
+      const result = await research({ ...input, url: posting }, ctx);
 
       expect(result.status).toBe("ok");
-      expect(result.issues).toContainEqual(expect.stringMatching(new RegExp(`Ashby.*${why.source}.*page text instead`)));
+      expect(result.issues).toContainEqual(expect.stringMatching(/^Couldn't read the Job Posting from Acme ATS: .*404 Not Found.*page text instead/));
       expect(employerIn(llm)).toEqual({ company: "Acme Payments", role: "Senior Backend Engineer" });
     });
 
-    it("is Failed, without calling the LLM, with an Issue for each route when neither Ashby nor the page text gives the Employer", async () => {
-      const { ctx, llm } = setup([submit(report)], { http: recordedAshby() });
+    it("is Failed, without calling the LLM, with an Issue for each route when neither the ATS nor the page text gives the Employer", async () => {
+      const { ctx, llm } = setup([submit(report)], { ats: [fakeAts({ role: unreachable, company })] });
 
-      const result = await research({ ...input, url: "https://jobs.ashbyhq.com/acme-payments/1234", pageText: undefined }, ctx);
+      const result = await research({ ...input, url: posting, pageText: undefined }, ctx);
 
       expect(result.status).toBe("failed");
       expect(result.issues).toEqual([
-        expect.stringMatching(/^Couldn't read the Job Posting from Ashby: .*404 Not Found/),
+        expect.stringMatching(/^Couldn't read the Job Posting from Acme ATS: .*404 Not Found/),
         "Couldn't tell which company the Job Posting is for without page text.",
       ]);
       expect(llm.requests).toHaveLength(0);
     });
 
-    it("leaves the domain empty, with an Issue, when the Ashby board has no homepage link", async () => {
-      const ashby = recordedAshby();
-      const noHomepage = { data: { organization: { ...ashbyOrganization.data.organization, publicWebsite: null } } };
-      const http = { ...ashby, postJson: async () => noHomepage };
-      const { ctx, llm } = setup([submit(report)], { http });
+    it("leaves the domain empty, with an Issue, when the company has no homepage link", async () => {
+      const { ctx, llm } = setup([submit(report)], { ats: [fakeAts({ role, company: { name: "Acme Pay" } })] });
 
-      const result = await research({ ...input, url: n8nPosting, pageText: undefined }, ctx);
+      const result = await research({ ...input, url: posting, pageText: undefined }, ctx);
 
-      expect(employerIn(llm)).toEqual({ company: "n8n", role: "Senior Product Engineer (TS/NodeJS/Vue)", team: "Engineering" });
-      expect(result.issues).toContainEqual("Ashby gives no homepage link for n8n, so its domain is unknown.");
+      expect(employerIn(llm)).toEqual({ company: "Acme Pay", role: "Staff Payments Engineer", team: "Payments Platform" });
+      expect(result.issues).toContainEqual("Acme ATS gives no homepage link for Acme Pay, so its domain is unknown.");
+    });
+
+    it("gives the agent the ats Source's Findings, salary included, with Evidence pointing at the posting", async () => {
+      const ats = [fakeAts({ role, company })];
+      const { ctx, llm } = setup([submit(report)], { ats, sources: [atsSourceFor(ats)] });
+
+      const result = await research({ ...input, url: posting, pageText: undefined }, ctx);
+
+      expect(result.issues).not.toContainEqual(expect.stringMatching(/ats Source/));
+      const prompt = llm.requests[0]?.messages[0]?.role === "user" ? llm.requests[0].messages[0].text : "";
+      const findingsInPrompt = JSON.parse(/Findings:\n(\[[\s\S]*?\n\])/.exec(prompt)?.[1] ?? "[]");
+      expect(findingsInPrompt).toContainEqual({
+        kind: "fact",
+        about: "role",
+        field: "salary",
+        value: "€80K – €100K",
+        evidence: { source: "ats", url: posting, fetched: true },
+      });
+      expect(findingsInPrompt).toContainEqual(expect.objectContaining({ kind: "page", need: "role" }));
     });
   });
 });

@@ -162,7 +162,7 @@ it("research <ashby url> needs no page text: it reads the Employer from Ashby ov
   });
 
   expect(asked).toEqual(
-    expect.arrayContaining(["https://api.ashbyhq.com/posting-api/job-board/n8n", expect.stringMatching(/^https:\/\/jobs\.ashbyhq\.com\/api\//)]),
+    expect.arrayContaining(["https://api.ashbyhq.com/posting-api/job-board/n8n?includeCompensation=true", expect.stringMatching(/^https:\/\/jobs\.ashbyhq\.com\/api\//)]),
   );
   const written = (await readdir(join(cwd, "out"))).find((f) => f.endsWith(".json"));
   const result = ResearchResult.parse(JSON.parse(await readFile(join(cwd, "out", written!), "utf8")));

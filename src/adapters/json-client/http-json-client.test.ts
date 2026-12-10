@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import board from "../../../test/fixtures/ashby/n8n.job-board.json" with { type: "json" };
+import { fetchUntilAborted } from "../../../test/fakes/fetch-until-aborted.js";
 import { httpJsonClient } from "./http-json-client.js";
 
 // A fetch that answers every request with the given response and remembers the requests it was given.
@@ -35,6 +36,15 @@ describe("httpJsonClient", () => {
     expect(requests[0]?.method).toBe("POST");
     expect(requests[0]?.headers.get("content-type")).toBe("application/json");
     expect(await requests[0]?.json()).toEqual({ query: "{ x }" });
+  });
+
+  it("stops the request, saying so, when the signal it is given aborts", async () => {
+    const controller = new AbortController();
+
+    const answer = httpJsonClient({ fetch: fetchUntilAborted }).getJson(boardUrl, { signal: controller.signal });
+    controller.abort(new Error("The ats Source ran out of time"));
+
+    await expect(answer).rejects.toThrow(/GET .*n8n failed: it was aborted/);
   });
 
   it.each([

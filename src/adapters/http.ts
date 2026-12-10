@@ -6,16 +6,18 @@ const timeoutMs = 15_000;
 export const userAgent = "Mozilla/5.0 (compatible; JobDetective/0.1; +https://github.com/pabletecodes/job-detective)";
 
 // `fetch` with a timeout, where not getting a response at all throws `fail(why)`.
+// A signal in `init` stops the request too, such as when a Source runs out of time.
 export async function fetchOrFail(
   fetch: typeof globalThis.fetch,
   url: string | URL,
   init: RequestInit,
   fail: (why: string) => Error,
 ): Promise<Response> {
+  const signals = [AbortSignal.timeout(timeoutMs), ...(init.signal ? [init.signal] : [])];
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    return await fetch(url, { ...init, signal: AbortSignal.any(signals) });
   } catch (error) {
-    throw fail(describeFetchError(error));
+    throw fail(init.signal?.aborted ? "it was aborted" : describeFetchError(error));
   }
 }
 

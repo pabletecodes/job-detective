@@ -1,4 +1,5 @@
-import { ashbyPostingAt } from "../../src/core/ats/ashby.js";
+import { atsFor } from "../../src/core/ats.js";
+import { supportedAts, supportedAtsNames } from "../../src/wiring/ats.js";
 import type {
   OpportunitySummary,
   OpportunityView,
@@ -31,14 +32,19 @@ export function refetchIntervalFor(states: readonly (ResearchRunState | null)[] 
   return states?.includes("running") ? runningRefetchMs : false;
 }
 
-/** Whether the posting's text is needed for this URL: always, unless it is an Ashby posting, which is read from Ashby. */
-export function pageTextNeeded(url: string): boolean {
+/** The name of the ATS this URL's posting is read from, such as "Ashby"; null when the posting's text is needed. */
+export function atsNameFor(url: string): string | null {
   try {
-    return ashbyPostingAt(url) === null;
+    return atsFor(url, supportedAts)?.name ?? null;
   } catch {
-    return true;
+    return null;
   }
 }
+
+/** The supported ATSs as a phrase, such as "Ashby" or "Ashby, Greenhouse or Lever". */
+export const supportedAtsPhrase = supportedAtsNames.length < 2
+  ? (supportedAtsNames[0] ?? "")
+  : `${supportedAtsNames.slice(0, -1).join(", ")} or ${supportedAtsNames.at(-1)}`;
 
 /** The New opportunity form pre-filled from a Research Run, for Re-run. */
 export function formFromRun(run: Pick<OpportunityView["runs"][number], "input" | "extraContextText">): ResearchForm {
