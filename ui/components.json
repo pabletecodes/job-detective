@@ -12,7 +12,7 @@
   },
   "aliases": {
     "components": "@/components",
-    "utils": "@/lib/utils/tailwind-classes",
+    "utils": "@/lib/utils/merge-class-names",
     "ui": "@/components/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
