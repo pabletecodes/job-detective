@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { GET as health } from "@/app/api/health/route";
 import { GET as getOpportunity } from "@/app/api/opportunities/[id]/route";
 import { POST as rerun } from "@/app/api/opportunities/[id]/runs/route";
@@ -16,6 +18,7 @@ const fixtures = resolve(import.meta.dirname, "../../test/fixtures");
 const url = "https://acmepayments.example/careers/senior-backend-engineer";
 const id = "acmepayments-example-careers-senior-backend-engineer";
 const posting = readFileSync(join(fixtures, "job-posting.txt"), "utf8");
+const teamPage = readFileSync(join(fixtures, "web", "acme-team.html"), "utf8");
 
 // A fetch that routes `/api/…` to the route handlers, as Next.js does.
 const routeHandlers: typeof fetch = async (input, init) => {
@@ -34,17 +37,50 @@ const routeHandlers: typeof fetch = async (input, init) => {
 
 const api = researchApiClient(routeHandlers);
 
+// The web a Research Run reads: Acme's team page. While `holding`, a page fetch waits in `held` until the test
+// lets it go, so the Research Run stays Running.
+let web: Server;
+let holding = false;
+const held: (() => void)[] = [];
+// The fake LLM fetches the team page, then submits the recorded Report.
+let replies: string;
+let repliesDir: string;
 let dataDir: string;
+
+beforeAll(async () => {
+  web = createServer((_req, res) => {
+    const answer = () => res.setHeader("content-type", "text/html").end(teamPage);
+    if (holding) held.push(answer);
+    else answer();
+  });
+  await new Promise<void>((done) => web.listen(0, "127.0.0.1", done));
+  const teamUrl = `http://127.0.0.1:${(web.address() as AddressInfo).port}/team`;
+  const [submitReport] = JSON.parse(readFileSync(join(fixtures, "llm-replies.submit-report.json"), "utf8"));
+  const fetchTeam = {
+    toolCalls: [{ id: "call-0", name: "web_fetch", input: { url: teamUrl } }],
+    inputTokens: 10,
+    outputTokens: 10,
+  };
+  repliesDir = await mkdtemp(join(tmpdir(), "ui-client-replies-"));
+  replies = join(repliesDir, "replies.json");
+  await writeFile(replies, JSON.stringify([fetchTeam, submitReport]));
+});
+afterAll(async () => {
+  web.closeAllConnections();
+  await new Promise((done) => web.close(done));
+  await rm(repliesDir, { recursive: true, force: true });
+});
 
 beforeEach(async () => {
   dataDir = await mkdtemp(join(tmpdir(), "ui-client-"));
   vi.stubEnv("DATA_DIR", dataDir);
-  vi.stubEnv("LLM_MODEL", `fake:${join(fixtures, "llm-replies.submit-report.json")}`);
+  vi.stubEnv("LLM_MODEL", `fake:${replies}`);
   vi.stubEnv("SEARXNG_URL", "http://127.0.0.1:9");
   vi.stubEnv("SOURCES", "");
 });
 afterEach(async () => {
   vi.unstubAllEnvs();
+  holding = false;
   await rm(dataDir, { recursive: true, force: true });
 });
 
@@ -86,11 +122,15 @@ it("points to the Profile when there is none, then saves it", async () => {
 it("starts a Research Run that shows Running at the top of the list, opens a known URL, and re-runs with the same input", async () => {
   await api.saveProfile("Backend engineer looking for payments roles.");
 
+  holding = true;
   const started = await api.startResearch({ url, pageText: posting, extraContext: "Hiring team: Ana" });
   expect(started).toMatchObject({ outcome: "started", opportunity: { id, url } });
+  while (held.length === 0) await new Promise((wait) => setTimeout(wait, 10));
   const [row] = await api.listOpportunities();
   expect(row).toMatchObject({ id, state: "running" });
 
+  holding = false;
+  for (const answer of held.splice(0)) answer();
   const finished = await whenFinished();
   const [first] = finished.runs;
   expect(first?.state).not.toBe("running");
