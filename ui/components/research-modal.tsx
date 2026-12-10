@@ -8,7 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { api, pageTextNeeded, queryKeys, type ResearchForm, type StartAnswer } from "@/lib/research-api-client";
+import {
+  api,
+  atsNameFor,
+  queryKeys,
+  type ResearchForm,
+  type StartAnswer,
+  supportedAtsPhrase,
+} from "@/lib/research-api-client";
 
 export const emptyForm: ResearchForm = { url: "", pageText: "", extraContext: "" };
 
@@ -68,7 +75,13 @@ export function ResearchModal({
   };
   const set = (field: keyof ResearchForm) => (event: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: event.target.value }));
-  const needsText = form.url.trim() === "" || pageTextNeeded(form.url);
+  const atsName = atsNameFor(form.url.trim());
+  const needsText = atsName === null;
+  const pageTextHint = atsName
+    ? `(optional: ${atsName} postings are read from ${atsName})`
+    : form.url.trim()
+      ? `(needed: this URL isn't on ${supportedAtsPhrase})`
+      : `(needed unless the URL is on ${supportedAtsPhrase})`;
 
   return (
     <dialog
@@ -88,7 +101,7 @@ export function ResearchModal({
             readOnly={Boolean(rerunOf)}
             value={form.url}
             onChange={set("url")}
-            placeholder="https://jobs.ashbyhq.com/…"
+            placeholder="https://…"
           />
         </div>
 
@@ -96,7 +109,7 @@ export function ResearchModal({
           <Label htmlFor="research-page-text">
             The posting&apos;s text{" "}
             <span className="font-normal text-muted-foreground">
-              {needsText ? "(needed: this URL isn't Ashby)" : "(optional: Ashby postings are read from Ashby)"}
+              {pageTextHint}
             </span>
           </Label>
           <Textarea

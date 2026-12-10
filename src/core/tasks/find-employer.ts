@@ -1,16 +1,16 @@
-import { ashbyEmployer, ashbyPostingAt } from "../ats/ashby.js";
+import { type Ats, atsFor } from "../ats/ats.js";
 import type { Employer, JobInput } from "../contract.js";
 import { messageOf, type RunState } from "../run.js";
 import type { JsonClient } from "../web.js";
 
-// The Employer from Ashby's API when the Job Posting is on an Ashby job board, otherwise, or when that fails,
+// The Employer from the ATS's API when the Job Posting is on a supported ATS, otherwise, or when that fails,
 // from the pasted page text. Anything it can't tell stays empty, with an Issue.
 export async function findEmployer(input: JobInput, http: JsonClient, run: RunState): Promise<Employer | null> {
-  const posting = ashbyPostingAt(input.url);
-  if (posting) {
+  const ats = atsFor(input.url);
+  if (ats) {
     try {
-      const employer = await ashbyEmployer(posting, http);
-      if (!employer.domain) run.issues.push(`Ashby gives no homepage link for ${employer.company}, so its domain is unknown.`);
+      const employer = await fromAts(ats, input.url, http);
+      if (!employer.domain) run.issues.push(`${ats.name} gives no homepage link for ${employer.company}, so its domain is unknown.`);
       return employer;
     } catch (error) {
       run.issues.push(`${messageOf(error)}. Reading its page text instead.`);
@@ -23,6 +23,23 @@ export async function findEmployer(input: JobInput, http: JsonClient, run: RunSt
     run.issues.push(`Couldn't tell which company the Job Posting is for ${why}.`);
   }
   return employer;
+}
+
+// The Employer as the ATS's job board states it, with the domain from the board's homepage link, if it has one.
+async function fromAts(ats: Ats, url: string, http: JsonClient): Promise<Employer> {
+  const [company, role] = await Promise.all([ats.readCompany(url, http), ats.readRole(url, http)]);
+  const domain = domainOf(company.website);
+  return { company: company.name, ...(domain && { domain }), role: role.title, ...(role.team && { team: role.team }) };
+}
+
+// The host a homepage link points at, without "www.", such as `n8n.io`.
+function domainOf(homepage: string | undefined): string | null {
+  if (!homepage) return null;
+  try {
+    return new URL(homepage).hostname.replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
 }
 
 function fromPageText(pageText: string): Employer | null {

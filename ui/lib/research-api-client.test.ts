@@ -10,7 +10,7 @@ import { GET as getOpportunity } from "@/app/api/opportunities/[id]/route";
 import { POST as rerun } from "@/app/api/opportunities/[id]/runs/route";
 import { GET as listOpportunities, POST as startResearch } from "@/app/api/opportunities/route";
 import { GET as getProfile, PUT as saveProfile } from "@/app/api/profile/route";
-import { formFromRun, pageTextNeeded, refetchIntervalFor, researchApiClient } from "./research-api-client";
+import { atsNameFor, formFromRun, refetchIntervalFor, researchApiClient } from "./research-api-client";
 
 // The client the pages use, answered by the real route handlers over a temporary data directory and the fake LLM.
 
@@ -100,10 +100,10 @@ it("refetches about every 3 seconds only while a Research Run is Running", () =>
   expect(refetchIntervalFor(undefined)).toBe(false);
 });
 
-it("needs the posting's text only when the URL isn't an Ashby posting", () => {
-  expect(pageTextNeeded("https://jobs.ashbyhq.com/acme/1234")).toBe(false);
-  expect(pageTextNeeded(url)).toBe(true);
-  expect(pageTextNeeded("not a url")).toBe(true);
+it("names the ATS a posting is read from, and none when its text is needed", () => {
+  expect(atsNameFor("https://jobs.ashbyhq.com/acme/1234")).toBe("Ashby");
+  expect(atsNameFor(url)).toBeNull();
+  expect(atsNameFor("not a url")).toBeNull();
 });
 
 it("points to the Profile when there is none, then saves it", async () => {

@@ -1,12 +1,12 @@
 import { z } from "zod";
-import type { Employer } from "../contract.js";
 import { messageOf } from "../run.js";
 import type { JsonClient, RequestOptions } from "../web.js";
+import type { Ats, AtsCompany, AtsRole } from "./ats.js";
 
-export type AshbyPosting = { board: string; postingId: string };
+type AshbyPosting = { board: string; postingId: string };
 
 // The Ashby job board and posting a URL such as https://jobs.ashbyhq.com/<board>/<postingId> points at.
-export function ashbyPostingAt(url: string): AshbyPosting | null {
+function postingAt(url: string): AshbyPosting | null {
   const { hostname, pathname } = new URL(url);
   if (hostname !== "jobs.ashbyhq.com") return null;
   const [board, postingId] = pathname.split("/").filter(Boolean).map(decodeURIComponent);
@@ -30,12 +30,11 @@ const Job = z.object({
     })
     .nullish(),
 });
-export type AshbyJob = z.infer<typeof Job>;
+type Job = z.infer<typeof Job>;
 
 const JobBoard = z.object({ jobs: z.array(Job) });
 
 const Organization = z.object({ name: z.string().min(1), publicWebsite: z.string().nullish() });
-export type AshbyOrganization = z.infer<typeof Organization>;
 
 const OrganizationAnswer = z.object({ data: z.object({ organization: Organization.nullable() }) });
 
@@ -44,7 +43,16 @@ const organizationQuery = `query ApiOrganizationFromHostedJobsPageName($organiza
   organization: organizationFromHostedJobsPageName(organizationHostedJobsPageName: $organizationHostedJobsPageName, searchContext: $searchContext) { name publicWebsite }
 }`;
 
+// Ashby's workplaceType, such as "OnSite", as the Report's work mode.
+const workModes: Record<string, AtsRole["workMode"]> = { remote: "remote", hybrid: "hybrid", onsite: "onsite" };
+
 const fail = (why: string) => new Error(`Couldn't read the Job Posting from Ashby: ${why}`);
+
+function postingFor(url: string): AshbyPosting {
+  const posting = postingAt(url);
+  if (!posting) throw fail(`${url} isn't an Ashby posting URL`);
+  return posting;
+}
 
 async function ask<T>(what: string, schema: z.ZodType<T>, call: () => Promise<unknown>): Promise<T> {
   let answer: unknown;
@@ -58,49 +66,63 @@ async function ask<T>(what: string, schema: z.ZodType<T>, call: () => Promise<un
   return parsed.data;
 }
 
-// The posting as Ashby's posting API lists it, salary included when the posting shows one.
-// Throws an Error saying why when Ashby can't be reached or its board doesn't list the posting.
-export async function ashbyJob({ board, postingId }: AshbyPosting, http: JsonClient, options?: RequestOptions): Promise<AshbyJob> {
-  const url = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(board)}?includeCompensation=true`;
-  const { jobs } = await ask("job board", JobBoard, () => http.getJson(url, options));
-  const job = jobs.find((j) => j.id === postingId);
-  if (!job) throw fail(`the "${board}" job board doesn't list posting ${postingId}; it may be closed`);
-  return job;
-}
+export const ashby: Ats = {
+  name: "Ashby",
 
-// The company behind an Ashby job board, with its homepage link if it gives one.
-// Throws an Error saying why when Ashby can't be reached or has no such board.
-export async function ashbyOrganization(board: string, http: JsonClient, options?: RequestOptions): Promise<AshbyOrganization> {
-  const { data } = await ask("organization", OrganizationAnswer, () =>
-    http.postJson(
-      "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiOrganizationFromHostedJobsPageName",
-      {
-        operationName: "ApiOrganizationFromHostedJobsPageName",
-        variables: { organizationHostedJobsPageName: board, searchContext: "JobBoard" },
-        query: organizationQuery,
-      },
-      options,
-    ),
-  );
-  if (!data.organization) throw fail(`it has no job board called "${board}"`);
-  return data.organization;
-}
+  handles: (url) => postingAt(url) !== null,
 
-// The Employer as the Ashby job board states it, with the domain from the board's homepage link, if it has one.
-// Throws an Error saying why when Ashby can't be reached, or doesn't list the board or the posting.
-export async function ashbyEmployer(posting: AshbyPosting, http: JsonClient): Promise<Employer> {
-  const [organization, job] = await Promise.all([ashbyOrganization(posting.board, http), ashbyJob(posting, http)]);
-  const domain = domainOf(organization.publicWebsite);
+  // The posting as Ashby's posting API lists it, salary included when the posting shows one.
+  async readRole(url: string, http: JsonClient, options?: RequestOptions): Promise<AtsRole> {
+    const { board, postingId } = postingFor(url);
+    const boardUrl = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(board)}?includeCompensation=true`;
+    const { jobs } = await ask("job board", JobBoard, () => http.getJson(boardUrl, options));
+    const job = jobs.find((j) => j.id === postingId);
+    if (!job) throw fail(`the "${board}" job board doesn't list posting ${postingId}; it may be closed`);
+    return roleOf(job);
+  },
+
+  // The company behind the job board, with its homepage link if it gives one.
+  async readCompany(url: string, http: JsonClient, options?: RequestOptions): Promise<AtsCompany> {
+    const { board } = postingFor(url);
+    const { data } = await ask("organization", OrganizationAnswer, () =>
+      http.postJson(
+        "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiOrganizationFromHostedJobsPageName",
+        {
+          operationName: "ApiOrganizationFromHostedJobsPageName",
+          variables: { organizationHostedJobsPageName: board, searchContext: "JobBoard" },
+          query: organizationQuery,
+        },
+        options,
+      ),
+    );
+    if (!data.organization) throw fail(`it has no job board called "${board}"`);
+    const { name, publicWebsite } = data.organization;
+    return { name, ...(publicWebsite && { website: publicWebsite }) };
+  },
+};
+
+function roleOf(job: Job): AtsRole {
   const team = job.team || job.department;
-  return { company: organization.name, ...(domain && { domain }), role: job.title, ...(team && { team }) };
+  const workMode = workModes[(job.workplaceType ?? "").toLowerCase().replace(/[^a-z]/g, "")];
+  const salary = salaryOf(job);
+  return {
+    title: job.title,
+    ...(team && { team }),
+    locations: [job.location, ...(job.secondaryLocations ?? []).map((l) => l.location)].filter((l): l is string => !!l),
+    ...(workMode && { workMode }),
+    ...(salary && { salary }),
+    ...(job.descriptionPlain && { description: job.descriptionPlain }),
+  };
 }
 
-// The host a homepage link points at, without "www.", such as `n8n.io`.
-function domainOf(homepage: string | null | undefined): string | null {
-  if (!homepage) return null;
-  try {
-    return new URL(homepage).hostname.replace(/^www\./, "") || null;
-  } catch {
-    return null;
-  }
+// Ashby's summary of the pay, followed by each range and who it is for when there is more than one,
+// such as "€72.8K – €144.4K • Multiple Ranges (Southern Europe: €81.9K – €113.1K; …)". None when the posting hides it.
+function salaryOf({ compensation, shouldDisplayCompensationOnJobPostings }: Job): string | null {
+  if (shouldDisplayCompensationOnJobPostings === false) return null;
+  const summary = compensation?.compensationTierSummary;
+  if (!summary) return null;
+  const tiers = (compensation.compensationTiers ?? []).filter((t) => t.tierSummary);
+  if (tiers.length < 2) return summary;
+  const ranges = tiers.map((t) => (t.title ? `${t.title}: ${t.tierSummary}` : t.tierSummary));
+  return `${summary} (${ranges.join("; ")})`;
 }
