@@ -429,6 +429,50 @@ describe("research", () => {
       expect(llm.requests[1]?.messages.at(-1)).toMatchObject({ role: "tool", results: [{ output: searched?.error }] });
       expect(llm.requests[2]?.messages.at(-1)).toMatchObject({ role: "tool", results: [{ output: fetched?.error }] });
     });
+
+    describe("when web search keeps returning nothing", () => {
+      const emptyIssue = "Web search returned nothing for the last 3 searches; SearXNG may be rate-limited.";
+      const hit = { title: "Acme Payments team", url: "https://acme-payments.example/team", snippet: "Our team" };
+      const searching = (n: number) => callTool("web_search", { query: `Acme Payments query ${n}` }, `call-${n}`);
+      const searchOutput = (llm: { requests: { messages: unknown[] }[] }, n: number) => {
+        const message = llm.requests[n]?.messages.at(-1) as { results: { output: string }[] };
+        return message.results[0]?.output;
+      };
+
+      it("records an Issue once and tells the agent to stop searching after 3 empty searches in a row", async () => {
+        const replies = [searching(1), searching(2), searching(3), searching(4), submit(report, "call-5")];
+        const { ctx, llm } = setup(replies, { search: { search: async () => [] } });
+
+        const result = await research(input, ctx);
+
+        expect(result.issues.filter((issue) => issue === emptyIssue)).toHaveLength(1);
+        expect(searchOutput(llm, 2)).not.toMatch(/stop searching/i);
+        expect(searchOutput(llm, 3)).toMatch(/stop searching and work with what you have/i);
+        expect(searchOutput(llm, 4)).toMatch(/stop searching and work with what you have/i);
+      });
+
+      it("starts the count over after a search with hits", async () => {
+        const replies = [searching(1), searching(2), searching(3), searching(4), searching(5), submit(report, "call-6")];
+        const search: SearchProvider = { search: async (query) => (query.endsWith(" 3") ? [hit] : []) };
+        const { ctx, llm } = setup(replies, { search });
+
+        const result = await research(input, ctx);
+
+        expect(result.issues).not.toContain(emptyIssue);
+        expect(searchOutput(llm, 5)).toBe('No results for "Acme Payments query 5".');
+      });
+
+      it("records the Issue once even when web search goes quiet a second time", async () => {
+        const replies = [...[1, 2, 3, 4, 5, 6, 7].map(searching), submit(report, "call-8")];
+        const search: SearchProvider = { search: async (query) => (query.endsWith(" 4") ? [hit] : []) };
+        const { ctx, llm } = setup(replies, { search });
+
+        const result = await research(input, ctx);
+
+        expect(result.issues.filter((issue) => issue === emptyIssue)).toHaveLength(1);
+        expect(searchOutput(llm, 7)).toMatch(/stop searching/i);
+      });
+    });
   });
 
   describe("Budget", () => {

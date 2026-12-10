@@ -33,7 +33,7 @@ Four GitHub Actions workflows run Claude on this repo's issues and pull requests
 | `agent:explore`        | issue | `agent-explore.yml`        | Explores every labelled issue as one batch, comments, closes duplicates; easy calls go on to `agent:implement`. |
 | `agent:implement`      | issue | `agent-implement.yml`      | Builds the ticket, opens a draft PR, labels it `agent:review`.                                                  |
 | `agent:review`         | PR    | `agent-review.yml`         | Reviews cold against `CODING_STANDARDS.md` and the ticket, fixes what it can, marks the PR ready.               |
-| `agent:implement-spec` | spec  | `agent-implement-spec.yml` | Decomposes the spec into a queue of tickets and builds them one at a time (a 15-minute cron is commented out).  |
+| `agent:implement-spec` | spec  | `agent-implement-spec.yml` | Decomposes the spec into tickets, builds them one at a time onto `spec/<n>`, then sends that branch's PR to review. |
 
 The merge is always a human's. Status labels: `agent:in-progress`, `agent:blocked` (re-add the trigger label to retry) and `needs-a-human`. The workflow files' header comments explain each design choice.
 

@@ -3,11 +3,14 @@ import { httpPageFetcher } from "../adapters/page-fetcher/http-page-fetcher.js";
 import { searxngSearch } from "../adapters/search/searxng.js";
 import type { JsonClient, PageFetcher, SearchProvider } from "../core/web.js";
 
-const searxngUrl = "http://localhost:8080";
+// The SearXNG instance web search goes through: the one at SEARXNG_URL, or a local one.
+export function searxngUrl(env: Record<string, string | undefined>): string {
+  return env.SEARXNG_URL ?? "http://localhost:8080";
+}
 
-// The SearchProvider: the SearXNG instance at SEARXNG_URL, or a local one.
+// The SearchProvider: the SearXNG instance at `searxngUrl(env)`.
 export function buildSearch(env: Record<string, string | undefined>): SearchProvider {
-  return searxngSearch({ baseUrl: env.SEARXNG_URL ?? searxngUrl });
+  return searxngSearch({ baseUrl: searxngUrl(env) });
 }
 
 // The PageFetcher. It takes no settings yet; it is built here so every entry point gets the same one.

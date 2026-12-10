@@ -14,6 +14,9 @@ const WebSearchInput = z.object({
 
 const WebFetchInput = z.object({ url: z.url() });
 
+// How many searches in a row may return nothing before the run takes web search to be down.
+const emptySearchesToGiveUp = 3;
+
 const toolSpec = (name: string, description: string, input: z.ZodType) => ({
   name,
   description,
@@ -27,11 +30,14 @@ function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 // web_search and web_fetch, backed by the Research Run's search provider and page fetcher.
-// Every hit and page they return is kept on the run.
+// Every hit and page they return is kept on the run. After several empty searches in a row web search is likely
+// down, so the run records one Issue and the agent is told to stop searching; a search with hits starts the count over.
 export function webTools(
   deps: { search: SearchProvider; fetcher: PageFetcher },
-  run: Pick<RunState, "fetchedPages" | "searchHits">,
+  run: Pick<RunState, "fetchedPages" | "searchHits" | "issues">,
 ): WebTool[] {
+  let emptySearches = 0;
+  let issueRecorded = false;
   return [
     {
       ...toolSpec(
@@ -44,7 +50,20 @@ export function webTools(
         const hits = await deps.search.search(query, { maxResults });
         run.searchHits.push(...hits);
         const summary = `${hits.length} ${hits.length === 1 ? "hit" : "hits"}`;
-        if (hits.length === 0) return { output: `No results for "${query}".`, summary };
+        if (hits.length === 0) {
+          emptySearches++;
+          if (emptySearches < emptySearchesToGiveUp) return { output: `No results for "${query}".`, summary };
+          const issue = `Web search returned nothing for the last ${emptySearches} searches; SearXNG may be rate-limited.`;
+          if (!issueRecorded) {
+            run.issues.push(issue);
+            issueRecorded = true;
+          }
+          return {
+            output: `No results for "${query}". ${issue} Stop searching and work with what you have.`,
+            summary,
+          };
+        }
+        emptySearches = 0;
         return { output: hits.map((hit) => `${hit.title}\n${hit.url}\n${hit.snippet}`).join("\n\n"), summary };
       },
     },

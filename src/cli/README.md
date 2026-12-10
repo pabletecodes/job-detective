@@ -4,13 +4,16 @@ The `research` command: parses its arguments, builds the context with `src/wirin
 
 ## Running the CLI
 
+Put your settings in a `.env` file once (`cp .env.example .env`), then:
+
 ```sh
-ANTHROPIC_API_KEY=sk-ant-… LLM_MODEL=anthropic:claude-opus-5-5 \
-  npm run research -- https://jobs.ashbyhq.com/acme-payments/1234 \
+npm run research -- https://jobs.ashbyhq.com/acme-payments/1234 \
   --profile test/fixtures/profile.txt --page-text test/fixtures/job-posting.txt
 ```
 
 An Ashby posting URL (`https://jobs.ashbyhq.com/<board>/<posting>`) is enough on its own: the company, role, team and domain come from Ashby's public API. Any other URL needs `--page-text`, the posting's text pasted into a file. When Ashby can't be read, the run falls back to `--page-text` with an Issue.
+
+The settings below are read from the environment first, then from `.env` in the working directory, so `LLM_MODEL=… npm run research -- …` still overrides the file for one run. `.env` is not committed: it holds your API key.
 
 - `LLM_MODEL`: `provider:model`, one of:
   - `anthropic:<model>`, such as `anthropic:claude-opus-5-5`. Needs `ANTHROPIC_API_KEY`.
@@ -20,4 +23,4 @@ An Ashby posting URL (`https://jobs.ashbyhq.com/<board>/<posting>`) is enough on
 - `SEARXNG_URL`: the SearXNG instance used for web search, `http://localhost:8080` by default. `npm run searxng:start` runs one there. Any other instance needs JSON output turned on: add `json` to `search.formats` in its `settings.yml`.
 - `SOURCES`: comma-separated Source ids, such as `ats`. Unset, every Source is in use.
 
-The Research Result is written to `./out/<jobId>.json`. Its `meta` records the tokens, the cost and the duration of the run. The cost comes from the pricing table in `src/core/pricing.ts`: `ollama:` and `fake:` cost $0, and a model missing from the table (including every `openai-compatible:` model) has `costUsd: null`.
+The Research Result is written to `./out/<jobId>.json`, and as a page to read in a browser to `./out/<jobId>.html`, which opens in the default browser when the run ends. Its `meta` records the tokens, the cost and the duration of the run. The cost comes from the pricing table in `src/core/pricing.ts`: `ollama:` and `fake:` cost $0, and a model missing from the table (including every `openai-compatible:` model) has `costUsd: null`.
