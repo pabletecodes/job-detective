@@ -7,8 +7,8 @@ An agent that takes a **Job Posting** and researches the role, the company and t
 ### Input
 
 **Job Posting**:
-A single open position published by a company, identified by its URL.
-_Avoid_: Offer, job, opening, listing
+A single open position published by a company, identified by its URL. _Job_ is short for it, as in `jobId`: the id worked out from its URL, which its **Research Runs** and its **Opportunity** share.
+_Avoid_: Offer, opening, listing
 
 **Profile**:
 The job seeker's own description of what they are looking for, their experience and their red lines.
