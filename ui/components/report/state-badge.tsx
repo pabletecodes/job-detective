@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { ResearchRunState } from "@/service/opportunities";
 
-const label: Record<ResearchRunState, string> = {
+export const stateLabel: Record<ResearchRunState, string> = {
   running: "Running",
   ok: "Ok",
   partial: "Partial",
@@ -22,7 +22,7 @@ const colours: Record<ResearchRunState, string> = {
 export function StateBadge({ state }: { state: ResearchRunState }) {
   return (
     <Badge data-state={state} className={cn("rounded-full px-3", colours[state])}>
-      {label[state]}
+      {stateLabel[state]}
     </Badge>
   );
 }

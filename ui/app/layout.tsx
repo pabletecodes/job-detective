@@ -12,7 +12,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          <main className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">{children}</main>
+        </QueryProvider>
       </body>
     </html>
   );

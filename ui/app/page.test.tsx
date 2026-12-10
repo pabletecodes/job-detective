@@ -11,6 +11,6 @@ it("renders the home page to a string, with no browser", () => {
   );
 
   expect(html).toContain("Opportunities");
-  expect(html).toContain("New research");
+  expect(html).toContain("New opportunity");
   expect(html).toContain('href="/profile"');
 });

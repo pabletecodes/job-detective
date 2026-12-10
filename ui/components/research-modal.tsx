@@ -13,7 +13,7 @@ import { api, pageTextNeeded, queryKeys, type ResearchForm, type StartAnswer } f
 export const emptyForm: ResearchForm = { url: "", pageText: "", extraContext: "" };
 
 /**
- * The New research modal. With `rerunOf`, it re-runs that Opportunity: the URL is fixed and a re-run always starts.
+ * The New opportunity modal. With `rerunOf`, it re-runs that Opportunity: the URL is fixed and a re-run always starts.
  * Otherwise it starts a Research Run of the URL, or opens the URL's Opportunity when it already has one.
  * Render it only while open; closing it calls `onClose`.
  */
@@ -74,10 +74,10 @@ export function ResearchModal({
     <dialog
       ref={dialog}
       onClose={onClose}
-      className="m-auto w-full max-w-2xl rounded-xl border bg-background p-0 text-foreground shadow-lg backdrop:bg-black/40"
+      className="m-auto w-full max-w-2xl rounded-xl border bg-card p-0 text-foreground shadow-lg backdrop:bg-black/40"
     >
       <form onSubmit={submit} className="flex flex-col gap-5 p-6">
-        <h2 className="text-xl font-semibold">{rerunOf ? "Re-run research" : "New research"}</h2>
+        <h2 className="text-xl font-semibold">{rerunOf ? "Re-run research" : "New opportunity"}</h2>
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="research-url">Job Posting URL</Label>

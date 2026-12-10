@@ -1,5 +1,4 @@
 import { ResearchResultView } from "@/components/report/research-result-view";
-import { StateBadge } from "@/components/report/state-badge";
 import type { ResearchRunView as ResearchRun } from "@/service/opportunities";
 
 /**
@@ -9,8 +8,7 @@ import type { ResearchRunView as ResearchRun } from "@/service/opportunities";
 export function ResearchRunView({ run }: { run: ResearchRun }) {
   if (run.result) return <ResearchResultView result={run.result} />;
   return (
-    <div className="flex flex-col gap-2 rounded-xl border px-6 py-5">
-      <StateBadge state={run.state} />
+    <div className="rounded-2xl border bg-card px-8 py-7 shadow-sm">
       <p className="text-muted-foreground">
         {run.state === "running"
           ? "This Research Run is still running. Its Report appears here when it finishes."

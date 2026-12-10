@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ResearchResult } from "../../../src/core/contract.js";
 import { ResearchResultView } from "./research-result-view";
+import { RunDetails } from "./run-details";
 import type { ResearchRunState } from "@/service/opportunities";
 import { StateBadge } from "./state-badge";
 
@@ -41,29 +42,32 @@ it("the partial Report shows its Issues and that no Contacts were found", async 
   for (const issue of partial.issues) expect(html).toContain(escaped(issue));
   expect(html).toContain("2 Issues");
   expect(html).toContain("No Contacts were found.");
-  expect(html).toContain(">Partial<");
 });
 
-it("the failed Research Result says no Report was produced, lists its Issues and shows an unknown cost", async () => {
+it("the failed Research Result says no Report was produced and lists its Issues", async () => {
   const failed = await fixture("failed");
   const html = render(failed);
 
   expect(html).toContain("No Report was produced");
   expect(html).toContain(escaped(failed.issues[0]!));
-  expect(html).toContain("unknown cost");
-  expect(html).toContain(">Failed<");
 });
 
-it("shows the run's model, tokens, cost, duration and Status", async () => {
+it("the run details show the model, tokens, cost and duration", async () => {
   const ok = await fixture("ok");
-  const html = render({ ...ok, meta: { ...ok.meta, inputTokens: 12345, outputTokens: 678, costUsd: 0.25, durationMs: 4200 } });
+  const html = renderToString(
+    <RunDetails meta={{ ...ok.meta, inputTokens: 12345, outputTokens: 678, costUsd: 0.25, durationMs: 4200 }} />,
+  );
 
   expect(html).toContain(escaped(ok.meta.model));
   expect(html).toContain("12,345");
   expect(html).toContain("678");
   expect(html).toContain("$0.2500");
   expect(html).toContain("4.2s");
-  expect(html).toContain(">Ok<");
+});
+
+it("the run details show an unknown cost", async () => {
+  const failed = await fixture("failed");
+  expect(renderToString(<RunDetails meta={failed.meta} />)).toContain("unknown cost");
 });
 
 it("escapes hostile text in the Report", async () => {

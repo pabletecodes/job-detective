@@ -24,8 +24,8 @@ The UI reads the same `.env` at the repo root as the research command (`cp .env.
 
 ## The pages
 
-- `/`: the Opportunities, newest first, with each one's latest Research Run's state and date. It refetches about every 3 seconds while a Research Run is Running, and warns when web search is unreachable. "New research" opens the modal: the URL, the posting's text (needed unless the URL is an Ashby posting) and Extra Context.
-- `/opportunities/:id`: the latest Research Run's Report, its earlier Research Runs, and Re-run, which opens the same modal pre-filled with that run's input.
+- `/`: the Opportunities, newest first, with each one's latest Research Run's state and date. It refetches about every 3 seconds while a Research Run is Running, and warns when web search is unreachable. "New opportunity" opens the modal: the URL, the posting's text (needed unless the URL is an Ashby posting) and Extra Context.
+- `/opportunities/:id`: one Research Run's Report, the latest unless another is picked. One line above it holds that run's state, its start date (which picks another run), its details behind an info icon, and Re-run, which opens the same modal pre-filled with that run's input.
 - `/profile`: one text box that saves the Profile.
 
 The pages are client components that call the JSON API through `lib/research-api-client.ts`, with TanStack Query.

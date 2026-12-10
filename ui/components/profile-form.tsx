@@ -12,7 +12,7 @@ import { api, queryKeys } from "@/lib/research-api-client";
 export function ProfileForm() {
   const profile = useQuery({ queryKey: queryKeys.profile, queryFn: api.getProfile });
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-12">
+    <>
       <Link href="/" className="text-sm text-muted-foreground hover:underline">
         ← Opportunities
       </Link>
@@ -26,7 +26,7 @@ export function ProfileForm() {
       ) : (
         <ProfileEditor saved={profile.data ?? ""} />
       )}
-    </main>
+    </>
   );
 }
 
@@ -48,7 +48,7 @@ function ProfileEditor({ saved }: { saved: string }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <Label htmlFor="profile">What you&apos;re looking for, your experience and your red lines</Label>
-      <Textarea id="profile" rows={18} required value={text} onChange={(e) => setText(e.target.value)} />
+      <Textarea id="profile" rows={18} required className="bg-card" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex items-center justify-end gap-3">
         {save.isError && (
           <span role="alert" className="text-sm text-red-800">

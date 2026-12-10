@@ -10,7 +10,7 @@ import type { SearchHealth } from "@/service/search-health";
 
 // What the pages use to call the JSON API in `app/api/`. Takes `fetch` so a test can answer with the route handlers.
 
-/** What the New research modal sends: the URL, and the posting's text and Extra Context as typed. */
+/** What the New opportunity modal sends: the URL, and the posting's text and Extra Context as typed. */
 export type ResearchForm = { url: string; pageText: string; extraContext: string };
 
 /**
@@ -40,7 +40,7 @@ export function pageTextNeeded(url: string): boolean {
   }
 }
 
-/** The New research form pre-filled from a Research Run, for Re-run. */
+/** The New opportunity form pre-filled from a Research Run, for Re-run. */
 export function formFromRun(run: Pick<OpportunityView["runs"][number], "input" | "extraContextText">): ResearchForm {
   return { url: run.input.url, pageText: run.input.pageText ?? "", extraContext: run.extraContextText };
 }

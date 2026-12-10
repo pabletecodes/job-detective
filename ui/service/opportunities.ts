@@ -29,7 +29,7 @@ type Env = Record<string, string | undefined>;
  */
 export type ResearchRunState = "running" | "ok" | "partial" | "failed" | "interrupted";
 
-// What the "New research" and "Re-run" modal sends. Extra Context is the text of its one text box.
+// What the "New opportunity" and "Re-run" modal sends. Extra Context is the text of its one text box.
 export type ResearchRequest = { pageText?: string; extraContext?: string };
 
 export type StartOutcome =

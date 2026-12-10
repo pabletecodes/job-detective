@@ -9,7 +9,7 @@ import { formatDate } from "@/components/format-date";
 import { Button } from "@/components/ui/button";
 import { api, queryKeys, refetchIntervalFor } from "@/lib/research-api-client";
 
-/** The home page: every Opportunity, newest first, refreshed while a Research Run is Running, and the New research button. */
+/** The home page: every Opportunity, newest first, refreshed while a Research Run is Running, and the New opportunity button. */
 export function OpportunityList() {
   const [modalOpen, setModalOpen] = useState(false);
   const opportunities = useQuery({
@@ -19,14 +19,14 @@ export function OpportunityList() {
   });
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-12">
+    <>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Opportunities</h1>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline">
             <Link href="/profile">Profile</Link>
           </Button>
-          <Button onClick={() => setModalOpen(true)}>New research</Button>
+          <Button onClick={() => setModalOpen(true)}>New opportunity</Button>
         </div>
       </div>
       <SearchUnreachableAlert />
@@ -39,7 +39,7 @@ export function OpportunityList() {
       ) : opportunities.data.length === 0 ? (
         <p className="text-muted-foreground">No Opportunities yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-xl border">
+        <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card shadow-sm">
           {opportunities.data.map((o) => (
             <li key={o.id}>
               <Link
@@ -50,9 +50,18 @@ export function OpportunityList() {
                   <p className="truncate font-medium">{o.role}</p>
                   <p className="truncate text-sm text-muted-foreground">{o.company}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="text-sm text-muted-foreground">{formatDate(o.date)}</span>
-                  {o.state && <StateBadge state={o.state} />}
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  {o.state ? (
+                    <>
+                      <span className="text-xs tracking-wide text-muted-foreground uppercase">Latest Research Run</span>
+                      <span className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">{formatDate(o.date)}</span>
+                        <StateBadge state={o.state} />
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">{formatDate(o.date)}</span>
+                  )}
                 </div>
               </Link>
             </li>
@@ -60,7 +69,7 @@ export function OpportunityList() {
         </ul>
       )}
       {modalOpen && <ResearchModal onClose={() => setModalOpen(false)} />}
-    </main>
+    </>
   );
 }
 

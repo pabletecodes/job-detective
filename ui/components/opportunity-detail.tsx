@@ -3,20 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { StateBadge } from "@/components/report/state-badge";
 import { ResearchModal } from "@/components/research-modal";
-import { formatDate } from "@/components/format-date";
 import { ResearchRunView } from "@/components/research-run-view";
-import { Button } from "@/components/ui/button";
+import { RunBar } from "@/components/run-bar";
 import { api, formFromRun, queryKeys, refetchIntervalFor, type ResearchForm } from "@/lib/research-api-client";
-import type { ResearchRunView as ResearchRun } from "@/service/opportunities";
 
 /**
- * The Opportunity page: the latest Research Run's Report, its earlier Research Runs newest first, each one opening to
- * its Report, and a Re-run button on each that opens the New research modal pre-filled with that run's input.
+ * The Opportunity page: one Research Run's Report, the latest unless another is picked, under one line with that
+ * run's state, its start date to pick another run, its details and a Re-run button that opens the New opportunity
+ * modal pre-filled with its input.
  */
 export function OpportunityDetail({ id }: { id: string }) {
   const [rerunWith, setRerunWith] = useState<ResearchForm | null>(null);
+  const [pickedRunId, setPickedRunId] = useState<string | null>(null);
   const opportunity = useQuery({
     queryKey: queryKeys.opportunity(id),
     queryFn: () => api.getOpportunity(id),
@@ -27,61 +26,39 @@ export function OpportunityDetail({ id }: { id: string }) {
   if (opportunity.isError) return <Page>{opportunity.error.message}</Page>;
 
   const { url, runs } = opportunity.data;
-  const [latest, ...earlier] = runs;
-  const rerun = (run: ResearchRun) => setRerunWith(formFromRun(run));
+  const run = runs.find((r) => r.runId === pickedRunId) ?? runs[0];
 
   return (
-    <Page>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <Page
+      bar={
+        run && <RunBar runs={runs} run={run} onPick={setPickedRunId} onRerun={() => setRerunWith(formFromRun(run))} />
+      }
+    >
+      {!run?.result?.report && (
         <a href={url} target="_blank" rel="noopener noreferrer" className="truncate text-sm text-primary hover:underline">
           {url} ↗
         </a>
-        {latest && <Button onClick={() => rerun(latest)}>Re-run</Button>}
-      </div>
-
-      {latest ? (
-        <>
-          <p className="text-sm text-muted-foreground">Latest Research Run, started {formatDate(latest.startedAt)}</p>
-          <ResearchRunView run={latest} />
-        </>
+      )}
+      {run ? (
+        <ResearchRunView run={run} />
       ) : (
         <p className="text-muted-foreground">This Opportunity has no Research Runs yet.</p>
       )}
-
-      {earlier.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">Earlier Research Runs</h2>
-          {earlier.map((run) => (
-            <details key={run.runId} className="rounded-xl border">
-              <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-3">
-                <span>{formatDate(run.startedAt)}</span>
-                <StateBadge state={run.state} />
-              </summary>
-              <div className="flex flex-col gap-4 border-t p-5">
-                <div className="flex justify-end">
-                  <Button variant="outline" size="sm" onClick={() => rerun(run)}>
-                    Re-run with this input
-                  </Button>
-                </div>
-                <ResearchRunView run={run} />
-              </div>
-            </details>
-          ))}
-        </section>
-      )}
-
       {rerunWith && <ResearchModal initial={rerunWith} rerunOf={id} onClose={() => setRerunWith(null)} />}
     </Page>
   );
 }
 
-function Page({ children }: { children: ReactNode }) {
+function Page({ bar, children }: { bar?: ReactNode; children: ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">
-      <Link href="/" className="text-sm text-muted-foreground hover:underline">
-        ← Opportunities
-      </Link>
+    <>
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Link href="/" className="text-sm text-muted-foreground hover:underline">
+          ← Opportunities
+        </Link>
+        {bar}
+      </div>
       {children}
-    </main>
+    </>
   );
 }

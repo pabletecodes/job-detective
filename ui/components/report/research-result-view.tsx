@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import type { Report, ResearchResult } from "../../../src/core/contract.js";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { StateBadge } from "./state-badge";
 
 type Contact = Report["people"][number];
 
 /**
- * One Research Result for the Opportunity page: its Issues, then the Report (role, company, Contacts and
- * Outreach), or, for a Failed one, a note that no Report was produced. The run's details close it.
+ * One Research Result for the Opportunity page: its Issues, a header with the role, then the Report (company, role,
+ * Contacts and Outreach), or, for a Failed one, a note that no Report was produced.
  * Uses no client-only APIs, so it renders on the server or to a string.
  */
 export function ResearchResultView({ result }: { result: ResearchResult }) {
@@ -17,8 +17,8 @@ export function ResearchResultView({ result }: { result: ResearchResult }) {
   return (
     <div className="flex flex-col gap-6">
       <Issues issues={result.issues} />
-      {report ? <ReportView report={report} /> : <NoReport />}
-      <RunDetails result={result} />
+      <Header report={report} />
+      {report && <ReportView report={report} />}
     </div>
   );
 }
@@ -26,8 +26,8 @@ export function ResearchResultView({ result }: { result: ResearchResult }) {
 function Issues({ issues }: { issues: string[] }) {
   if (issues.length === 0) return null;
   return (
-    <aside className="rounded-xl border border-amber-300 bg-amber-50 px-6 py-4 text-amber-900">
-      <h2 className="font-semibold">{issues.length === 1 ? "1 Issue" : `${issues.length} Issues`}</h2>
+    <aside className="rounded-2xl border border-amber-300 bg-amber-50 px-8 py-5 text-amber-900">
+      <h2 className="font-semibold">⚠ {issues.length === 1 ? "1 Issue" : `${issues.length} Issues`}</h2>
       <ul className="mt-2 list-disc pl-5 text-sm">
         {issues.map((issue, i) => (
           <li key={i}>{issue}</li>
@@ -37,21 +37,9 @@ function Issues({ issues }: { issues: string[] }) {
   );
 }
 
-function NoReport() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl">No Report was produced</CardTitle>
-        <CardDescription>This Research Run Failed. Its Issues say why.</CardDescription>
-      </CardHeader>
-    </Card>
-  );
-}
-
 function ReportView({ report }: { report: Report }) {
   return (
     <>
-      <Header report={report} />
       <Company company={report.company} />
       <Role role={report.role} />
       <Contacts contacts={report.people} firstContact={report.outreach.firstContact} />
@@ -66,10 +54,24 @@ const workModeLabel: Record<NonNullable<Report["role"]["workMode"]>, string> = {
   onsite: "On-site",
 };
 
-function Header({ report: { role, company, links } }: { report: Report }) {
+// The role the Report is about, with its links.
+function Header({ report }: { report: ResearchResult["report"] }) {
   return (
-    <header className="flex flex-col gap-2">
-      <h1 className="text-3xl font-semibold tracking-tight">{role.title}</h1>
+    <header className="flex flex-col gap-2 rounded-2xl border border-t-4 border-t-primary bg-card px-8 py-7 shadow-sm">
+      <h1 className="text-3xl font-semibold tracking-tight">{report ? report.role.title : "No Report was produced"}</h1>
+      {report ? (
+        <RoleHeader report={report} />
+      ) : (
+        <p className="text-muted-foreground">This Research Run Failed. Its Issues say why.</p>
+      )}
+    </header>
+  );
+}
+
+function RoleHeader({ report: { role, company, links } }: { report: Report }) {
+  const posting = links.find((l) => l.label === "Job Posting");
+  return (
+    <>
       <p className="text-lg">
         at{" "}
         {company.website ? (
@@ -82,6 +84,7 @@ function Header({ report: { role, company, links } }: { report: Report }) {
         {role.team && <span className="text-muted-foreground"> · {role.team}</span>}
       </p>
       <Facts
+        ruled
         facts={[
           ["Location", role.location],
           ["Work mode", role.workMode && workModeLabel[role.workMode]],
@@ -89,25 +92,35 @@ function Header({ report: { role, company, links } }: { report: Report }) {
         ]}
       />
       {links.length > 0 && (
-        <div className="flex flex-wrap gap-3 text-sm">
-          {links.map((l, i) => (
-            <ExternalLink key={i} href={l.url}>
-              {l.label} ↗
-            </ExternalLink>
-          ))}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {posting && (
+            <Button asChild>
+              <a href={posting.url} target="_blank" rel="noopener noreferrer">
+                View the Job Posting ↗
+              </a>
+            </Button>
+          )}
+          {links
+            .filter((l) => l !== posting)
+            .map((l, i) => (
+              <Pill key={i} href={l.url}>
+                {l.label} ↗
+              </Pill>
+            ))}
         </div>
       )}
-    </header>
+    </>
   );
 }
 
 function Company({ company }: { company: Report["company"] }) {
   return (
     <Section title="Company">
-      <p>
+      <p className="text-[1.05rem]">
         <strong>{company.name}</strong>: {company.what}
       </p>
       <Facts
+        ruled
         facts={[
           ["Stage", company.stage],
           ["Size", company.size === undefined ? undefined : `${company.size.toLocaleString("en")} people`],
@@ -126,19 +139,25 @@ function Company({ company }: { company: Report["company"] }) {
       )}
       {company.news.length > 0 && (
         <Subsection title="News">
-          <ul className="list-disc pl-5">
+          <ul className="flex flex-col gap-1.5">
             {company.news.map((n, i) => (
-              <li key={i}>
-                {n.text} <ExternalLink href={n.sourceUrl}>Source ↗</ExternalLink>
+              <li
+                key={i}
+                className="relative pl-5 before:absolute before:top-[0.6em] before:left-0.5 before:size-2 before:rounded-full before:bg-primary"
+              >
+                {n.text}{" "}
+                <ExternalLink href={n.sourceUrl} className="text-sm text-muted-foreground">
+                  Source ↗
+                </ExternalLink>
               </li>
             ))}
           </ul>
         </Subsection>
       )}
       {company.sources.length > 0 && (
-        <details className="mt-4 text-sm">
+        <details className="mt-2 text-sm">
           <summary className="cursor-pointer text-muted-foreground">Sources ({company.sources.length})</summary>
-          <ul className="mt-2 list-disc pl-5">
+          <ul className="mt-2 list-disc pl-5 break-all">
             {company.sources.map((s, i) => (
               <li key={i}>
                 <ExternalLink href={s}>{s}</ExternalLink>
@@ -154,23 +173,24 @@ function Company({ company }: { company: Report["company"] }) {
 function Role({ role }: { role: Report["role"] }) {
   return (
     <Section title="Role">
-      <p>{role.summary}</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <p className="text-[1.05rem]">{role.summary}</p>
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         <Subsection title="Must-haves">
-          <List items={role.mustHaves} />
+          <Checklist items={role.mustHaves} mark="✓" className="bg-green-100 text-green-800" />
         </Subsection>
         <Subsection title="Nice-to-haves">
-          <List items={role.niceToHaves} />
+          <Checklist items={role.niceToHaves} mark="+" className="bg-blue-100 text-blue-800" />
         </Subsection>
       </div>
       {role.redFlags.length > 0 && (
-        <Subsection title="Red flags">
-          <ul className="list-disc pl-5 text-red-800">
+        <div className="rounded-xl bg-red-50 px-5 py-4">
+          <h3 className="mb-1 text-xs font-medium tracking-wide text-red-800 uppercase">⚠ Red flags</h3>
+          <ul className="list-disc pl-5 text-red-900">
             {role.redFlags.map((f, i) => (
               <li key={i}>{f}</li>
             ))}
           </ul>
-        </Subsection>
+        </div>
       )}
     </Section>
   );
@@ -190,7 +210,7 @@ function Contacts({ contacts, firstContact }: { contacts: Contact[]; firstContac
       {contacts.length === 0 ? (
         <p className="text-muted-foreground">No Contacts were found.</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           {contacts.map((contact, i) => (
             <ContactCard key={i} contact={contact} writeFirst={contact.name === firstContact} />
           ))}
@@ -202,30 +222,43 @@ function Contacts({ contacts, firstContact }: { contacts: Contact[]; firstContac
 
 function ContactCard({ contact, writeFirst }: { contact: Contact; writeFirst: boolean }) {
   return (
-    <article className={cn("flex flex-col gap-3 rounded-lg border p-4", writeFirst && "border-primary")}>
-      <div>
-        <h3 className="font-semibold">{contact.name}</h3>
-        <p className="text-sm text-muted-foreground">{contact.role}</p>
+    <article
+      className={cn(
+        "flex flex-col gap-3 rounded-xl border bg-background/50 px-5 py-4",
+        writeFirst && "border-primary/60 ring-3 ring-primary/10",
+      )}
+    >
+      <div className="flex items-center gap-3.5">
+        <Avatar name={contact.name} />
+        <div>
+          <h3 className="font-semibold">{contact.name}</h3>
+          <p className="text-sm text-muted-foreground">{contact.role}</p>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {writeFirst && <Badge>Write first</Badge>}
-        <Badge variant="outline">{kindLabel[contact.kind]}</Badge>
+        {writeFirst && <Badge className="rounded-full px-2.5">Write first</Badge>}
+        <Badge variant="secondary" className="rounded-full px-2.5">
+          {kindLabel[contact.kind]}
+        </Badge>
         {contact.verification && <Verification verification={contact.verification} />}
-        <Badge variant="outline">{contact.confidence} confidence</Badge>
+        <Badge variant="secondary" className="rounded-full px-2.5">
+          <span className="text-[0.65rem] tracking-[1px]">{confidenceDots[contact.confidence]}</span>{" "}
+          {contact.confidence} confidence
+        </Badge>
       </div>
       <p className="text-sm">{contact.whyRelevant}</p>
       {contact.hook && (
-        <p className="text-sm">
-          <strong>Hook: </strong>
+        <p className="rounded-r-lg border-l-3 border-primary bg-muted px-4 py-2.5 text-sm">
+          <strong className="block text-xs tracking-wide uppercase">Hook</strong>
           {contact.hook}
         </p>
       )}
       {contact.profiles.length > 0 && (
-        <div className="flex flex-wrap gap-3 text-sm">
+        <div className="flex flex-wrap gap-2">
           {contact.profiles.map((p, i) => (
-            <ExternalLink key={i} href={p.url}>
+            <Pill key={i} href={p.url}>
               {p.network.charAt(0).toUpperCase() + p.network.slice(1)} ↗
-            </ExternalLink>
+            </Pill>
           ))}
         </div>
       )}
@@ -237,7 +270,9 @@ function ContactCard({ contact, writeFirst }: { contact: Contact; writeFirst: bo
               <li key={i}>
                 <ExternalLink href={e.url}>{e.source}</ExternalLink>{" "}
                 <span className="text-muted-foreground">· {e.fetched ? "page read" : "search snippet only"}</span>
-                {e.snippet && <blockquote className="mt-1 border-l-2 pl-3 text-muted-foreground">{e.snippet}</blockquote>}
+                {e.snippet && (
+                  <blockquote className="mt-1 border-l-2 pl-3 text-muted-foreground">{e.snippet}</blockquote>
+                )}
               </li>
             ))}
           </ul>
@@ -249,9 +284,9 @@ function ContactCard({ contact, writeFirst }: { contact: Contact; writeFirst: bo
 
 function Verification({ verification }: { verification: NonNullable<Contact["verification"]> }) {
   return verification === "verified" ? (
-    <Badge className="border-transparent bg-green-100 text-green-800">✓ Verified</Badge>
+    <Badge className="rounded-full border-transparent bg-green-100 px-2.5 text-green-800">✓ Verified</Badge>
   ) : (
-    <Badge className="border-transparent bg-neutral-200 text-neutral-700">Unverified</Badge>
+    <Badge className="rounded-full border-transparent bg-amber-100 px-2.5 text-amber-800">Unverified</Badge>
   );
 }
 
@@ -260,47 +295,33 @@ function Outreach({ outreach, contacts }: { outreach: Report["outreach"]; contac
   return (
     <Section title="Outreach">
       {outreach.firstContact && (
-        <Subsection title="Write first to">
-          <p>
-            <strong>{outreach.firstContact}</strong>
-            {first && <span className="text-muted-foreground"> · {first.role}</span>}
-          </p>
-        </Subsection>
+        <div className="flex items-center gap-3.5 border-b pb-4">
+          <Avatar name={outreach.firstContact} />
+          <div>
+            <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Write first to</h3>
+            <p>
+              <strong>{outreach.firstContact}</strong>
+              {first && <span className="text-muted-foreground"> · {first.role}</span>}
+            </p>
+          </div>
+        </div>
       )}
       <Subsection title="Angle">
-        <p>{outreach.angle}</p>
+        <p className="text-[1.05rem]">{outreach.angle}</p>
       </Subsection>
       <Subsection title="Draft message">
-        <p className="rounded-lg bg-muted p-4 whitespace-pre-wrap">{outreach.draftMessage}</p>
+        <p className="rounded-xl rounded-bl-sm border bg-background/50 px-5 py-4 whitespace-pre-wrap">
+          {outreach.draftMessage}
+        </p>
       </Subsection>
-    </Section>
-  );
-}
-
-function RunDetails({ result: { status, meta } }: { result: ResearchResult }) {
-  return (
-    <Section title="Research Run">
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Status</span>
-        <StateBadge state={status} />
-      </div>
-      <Facts
-        facts={[
-          ["Model", meta.model],
-          ["Input tokens", meta.inputTokens.toLocaleString("en")],
-          ["Output tokens", meta.outputTokens.toLocaleString("en")],
-          ["Cost", meta.costUsd === null ? "unknown cost" : `$${meta.costUsd.toFixed(4)}`],
-          ["Duration", `${(meta.durationMs / 1000).toFixed(1)}s`],
-        ]}
-      />
     </Section>
   );
 }
 
 function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   return (
-    <Card>
-      <CardHeader>
+    <Card className="rounded-2xl">
+      <CardHeader className="px-8">
         <CardTitle className="flex items-center gap-2 text-xl">
           <h2>{title}</h2>
           {count !== undefined && count > 0 && (
@@ -310,7 +331,7 @@ function Section({ title, count, children }: { title: string; count?: number; ch
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">{children}</CardContent>
+      <CardContent className="flex flex-col gap-4 px-8">{children}</CardContent>
     </Card>
   );
 }
@@ -325,11 +346,11 @@ function Subsection({ title, children }: { title: string; children: ReactNode })
 }
 
 // Labelled values in a row, leaving out the ones that are missing.
-function Facts({ facts }: { facts: [string, string | undefined][] }) {
+function Facts({ facts, ruled = false }: { facts: [string, string | undefined][]; ruled?: boolean }) {
   const shown = facts.filter((f): f is [string, string] => Boolean(f[1]));
   if (shown.length === 0) return null;
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-2">
+    <dl className={cn("flex flex-wrap gap-x-9 gap-y-3", ruled && "my-2 border-y py-4")}>
       {shown.map(([label, value]) => (
         <div key={label}>
           <dt className="text-xs tracking-wide text-muted-foreground uppercase">{label}</dt>
@@ -340,20 +361,75 @@ function Facts({ facts }: { facts: [string, string | undefined][] }) {
   );
 }
 
-function List({ items }: { items: string[] }) {
+function Checklist({ items, mark, className }: { items: string[]; mark: string; className: string }) {
   if (items.length === 0) return <p className="text-muted-foreground">None.</p>;
   return (
-    <ul className="list-disc pl-5">
+    <ul className="flex flex-col gap-2">
       {items.map((item, i) => (
-        <li key={i}>{item}</li>
+        <li key={i} className="flex gap-2.5">
+          <span
+            aria-hidden
+            className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold", className)}
+          >
+            {mark}
+          </span>
+          {item}
+        </li>
       ))}
     </ul>
   );
 }
 
+const confidenceDots: Record<Contact["confidence"], string> = {
+  high: "●●●",
+  medium: "●●○",
+  low: "●○○",
+};
+
+// A Contact's initials on a colour that stays the same for their name.
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] ?? "")
+    .join("")
+    .toUpperCase();
+  const hue = [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 360;
+  return (
+    <span
+      aria-hidden
+      className="grid size-11 shrink-0 place-items-center rounded-full text-[0.95rem] font-bold"
+      style={{
+        color: `hsl(${hue} 55% 32%)`,
+        background: `hsl(${hue} 70% 88%)`,
+      }}
+    >
+      {initials}
+    </span>
+  );
+}
+
+function Pill({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rounded-full border bg-card px-3 py-1 text-sm font-medium hover:border-primary"
+    >
+      {children}
+    </a>
+  );
+}
+
 function ExternalLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cn("text-primary underline-offset-4 hover:underline", className)}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn("text-primary underline-offset-4 hover:underline", className)}
+    >
       {children}
     </a>
   );
