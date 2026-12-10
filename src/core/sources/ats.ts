@@ -1,4 +1,4 @@
-import { type AtsCompany, type AtsRole, atsFor } from "../ats.js";
+import { type Ats, type AtsCompany, type AtsRole, atsFor } from "../ats.js";
 import type { Evidence, Finding } from "../contract.js";
 import { messageOf } from "../run.js";
 import type { Source } from "../source.js";
@@ -9,12 +9,12 @@ const maxDescriptionChars = 8_000;
 // The posting itself, which the Source always reads.
 type PostingEvidence = Evidence & { fetched: true };
 
-// The role and company facts a Job Posting's ATS publishes, and the posting's description as a page.
-// Asks the ATS itself rather than reusing what identifying the Employer read, so it can run on its own.
-export const atsSource: Source = {
+// The Source of the role and company facts a Job Posting's ATS publishes, among `supported`, and the posting's
+// description as a page. Asks the ATS itself rather than reusing what identifying the Employer read, so it can run on its own.
+export const atsSourceFor = (supported: readonly Ats[]): Source => ({
   id: "ats",
   provides: ["role", "company"],
-  async run(_employer, postingUrl, { http, ats: supported, signal }) {
+  async run(_employer, postingUrl, { http, signal }) {
     const ats = atsFor(postingUrl, supported);
     // A posting on no ATS it supports is the companySite Source's to read, not a problem.
     if (!ats) return { findings: [], issues: [] };
@@ -32,7 +32,7 @@ export const atsSource: Source = {
     else issues.push(`The ats Source found no company facts. ${messageOf(company.reason)}`);
     return { findings, issues };
   },
-};
+});
 
 // A fact Finding when there is a value to state, none otherwise.
 function fact(about: "role" | "company", field: string, value: string | undefined, evidence: PostingEvidence): Finding[] {

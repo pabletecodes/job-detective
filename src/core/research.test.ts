@@ -8,7 +8,7 @@ import { AgentEvent, Finding, type JobInput, ResearchResult } from "./contract.j
 import { type LLMClient, type LLMReply, replayLLM } from "./llm.js";
 import { defaultBudget, defaultSourceTimeoutMs, research, type ResearchContext } from "./research.js";
 import type { Source } from "./source.js";
-import { atsSource } from "./sources/ats.js";
+import { atsSourceFor } from "./sources/ats.js";
 import type { JsonClient, PageFetcher, SearchProvider } from "./web.js";
 
 const noSearch: SearchProvider = {
@@ -798,7 +798,8 @@ describe("research", () => {
     });
 
     it("gives the agent the ats Source's Findings, salary included, with Evidence pointing at the posting", async () => {
-      const { ctx, llm } = setup([submit(report)], { ats: [fakeAts({ role, company })], sources: [atsSource] });
+      const ats = [fakeAts({ role, company })];
+      const { ctx, llm } = setup([submit(report)], { ats, sources: [atsSourceFor(ats)] });
 
       const result = await research({ ...input, url: posting, pageText: undefined }, ctx);
 

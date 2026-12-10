@@ -17,7 +17,7 @@ export type ResearchContext = {
   profile: Profile;
   llm: LLMClient;
   sources: Source[];
-  // The ATSs whose postings can be read from their API.
+  // The ATSs whose postings identifying the Employer can read from their API.
   ats: Ats[];
   search: SearchProvider;
   fetcher: PageFetcher;

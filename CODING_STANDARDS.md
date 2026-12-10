@@ -25,5 +25,5 @@ A function's name says what calling it does: a verb phrase, or the value it retu
 When the core defines an abstraction that has, or could have, several implementations, the core holds the abstraction and each implementation that knows one particular service or library lives in `src/adapters/`. `src/wiring/` picks the implementations and hands them to the core, which never imports an adapter.
 
 - Yes: `core/ats.ts` defines `Ats`; `adapters/ats/ashby.ts` knows Ashby's API; `wiring/ats.ts` lists the supported ATSs and passes them in through `ResearchContext`.
-- Yes: `core/sources/ats.ts` stays in the core. It is a `Source`, but it only works over whichever `Ats` handles the URL and knows no ATS in particular.
+- Yes: `core/sources/ats.ts` stays in the core. It is a `Source`, but it only works over the ATSs the wiring builds it with, and knows no ATS in particular.
 - No: `core/ats/ashby.ts`. The core would name Ashby, and adding Greenhouse would mean changing the core.
