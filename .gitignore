@@ -4,3 +4,7 @@ out/
 .env
 .claude/settings.local.json
 .claude/worktrees/
+# Next.js build output and generated files for the local UI
+.next/
+next-env.d.ts
+*.tsbuildinfo
